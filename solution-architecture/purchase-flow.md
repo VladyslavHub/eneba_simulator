@@ -1,0 +1,45 @@
+# Purchase flow
+
+Planned. A purchase starts from the homepage or from search.
+
+```mermaid
+sequenceDiagram
+    actor Buyer
+    participant Web as React app
+    participant API as Laravel API
+    participant DB as PostgreSQL
+    participant Pay as Payment
+
+    Buyer->>Web: Open a product from homepage or search
+    Web->>API: Get product and offers
+    API->>DB: Read product, offers and stock
+    API-->>Web: Product and offers
+    Buyer->>Web: Add an offer to the cart
+    Buyer->>Web: Go to checkout
+    opt Not signed in
+        Buyer->>Web: Sign in or sign up
+        Web->>API: Send sign-in details
+        API-->>Web: Signed in
+    end
+    Web->>API: Create order
+    API->>DB: In one transaction: lock free keys, reserve them, save order
+    alt Not enough keys
+        API-->>Web: Offer is out of stock
+    else Keys reserved
+        API->>Pay: Take test payment
+        alt Payment succeeds
+            Pay-->>API: Paid
+            API->>DB: Mark order paid and keys sold
+            API-->>Web: Order with digital keys
+            Web-->>Buyer: Show the keys
+        else Payment fails
+            Pay-->>API: Declined
+            API->>DB: Release keys and mark order failed
+            API-->>Web: Payment failed
+        end
+    end
+```
+
+- **Why lock the keys?** Two buyers may want the last key at the same moment. Locking the row means only one of them can reserve it.
+- **Prices come from the database**, never from the browser, so a buyer cannot change them.
+- **Reservations need a time limit**, so a buyer who leaves during payment does not hold a key forever.

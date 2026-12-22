@@ -1,0 +1,24 @@
+# Rules for the whole repository.
+# backend/.gitignore and frontend/.gitignore add rules for each app.
+
+# Operating system and editor files
+.DS_Store
+.idea/
+.vscode/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Installed packages and build output
+node_modules/
+vendor/
+dist/
+
+# Logs
+*.log
+
+# Original assignment, kept locally and not published
+spec/*.pdf
