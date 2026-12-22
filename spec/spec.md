@@ -28,6 +28,7 @@ Diagrams are in [solution-architecture](../solution-architecture/README.md).
 |---|---|---|
 | Frontend | React, TypeScript, Vite | React is required and TypeScript is preferred |
 | Backend | PHP with Laravel, REST | PHP is listed first, and Laravel covers the routine parts |
+| API server | FrankenPHP in Docker | Render has no native PHP runtime, and one program both serves requests in parallel and runs PHP |
 | Database | PostgreSQL | Free hosting is available, and `pg_trgm` avoids a separate search engine |
 | Code style | Simple and conventional | The author must be able to explain all of it |
 

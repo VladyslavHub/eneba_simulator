@@ -28,6 +28,10 @@ In `frontend/`, in a second terminal:
 
 Open http://localhost:5173.
 
+## Deploy
+
+See [docs/deploy.md](docs/deploy.md).
+
 ## Checks
 
 - Backend: `php artisan test` and `vendor/bin/pint --test`

@@ -79,3 +79,12 @@ Two independent apps share this repository: a Laravel REST API (`backend/`) and 
 - **Homepage:** one endpoint returns the ordered list of blocks, and each block loads from its own endpoint and backend service class. The frontend must not hardcode block content, because the assignment requires this.
 - **Checkout:** assign digital keys inside a database transaction with row locking, so a key cannot be sold twice. Reservations last 10 minutes and expire lazily, with no background job. Payment is simulated (the buyer picks success or decline), and the cart is kept in the browser.
 - **Planned hosting:** frontend on Vercel, API on Render in Docker, database on Aiven for PostgreSQL. Render's free service sleeps when idle and takes about a minute to wake, so the frontend needs clear loading states.
+
+## Agent team
+
+The lead (the main session) plans, delegates and integrates. The roles are in `.claude/agents/`: developer, tester, code-reviewer and security-lead, all on Sonnet.
+
+- Each unrelated piece of work gets its own branch. Parallel work on different components uses separate worktrees in `.claude/worktrees/`.
+- Parallel backend tests need separate databases, for example `DB_DATABASE=eneba_test_search php artisan test`.
+- A feature loops developer, then tester, reviewer and security lead, then fixes, for at most five iterations. After that the lead asks the author.
+- The lead consults the author on key decisions and opens a pull request at each milestone.

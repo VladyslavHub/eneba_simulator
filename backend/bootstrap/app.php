@@ -11,11 +11,16 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
-        health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Session cookies and CSRF checks for requests from our own frontend.
         $middleware->statefulApi();
+
+        // Render's proxy handles HTTPS, so believe it about the protocol and the caller's address.
+        // Only the last X-Forwarded-For entry is used, which a client cannot fake. It is a proxy's
+        // address, not the visitor's, so rate limits must not rely on the IP alone.
+        $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
+
         // There is no login page to redirect guests to: they get a 401.
         $middleware->redirectGuestsTo(fn () => null);
     })
