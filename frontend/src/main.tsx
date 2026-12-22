@@ -1,15 +1,28 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ApiError } from './api/client'
+import { setUser } from './auth'
 import Layout from './components/Layout.tsx'
+import RequireAuth from './components/RequireAuth.tsx'
+import AuthPage from './pages/AuthPage.tsx'
+import CartPage from './pages/CartPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
+import OrderPage from './pages/OrderPage.tsx'
+import OrdersPage from './pages/OrdersPage.tsx'
 import ProductPage from './pages/ProductPage.tsx'
 import StorePage from './pages/StorePage.tsx'
 import './index.css'
 
-const queryClient = new QueryClient({
+// A 401 from any request means the session ended, so show the app as signed out.
+function onError(error: Error) {
+  if (error instanceof ApiError && error.status === 401) setUser(queryClient, null)
+}
+
+const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({ onError }),
+  mutationCache: new MutationCache({ onError }),
   defaultOptions: {
     queries: {
       // Retry while the server wakes up, but not on 4xx: asking again gives the same answer.
@@ -28,6 +41,14 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/" element={<Navigate to="/store" replace />} />
             <Route path="/store" element={<StorePage />} />
             <Route path="/product/:slug" element={<ProductPage />} />
+            <Route path="/cart" element={<CartPage />} />
+            {/* The key makes React start a fresh form when switching between the two. */}
+            <Route path="/login" element={<AuthPage key="login" mode="login" />} />
+            <Route path="/register" element={<AuthPage key="register" mode="register" />} />
+            <Route element={<RequireAuth />}>
+              <Route path="/orders" element={<OrdersPage />} />
+              <Route path="/orders/:id" element={<OrderPage />} />
+            </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
