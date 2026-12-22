@@ -22,3 +22,6 @@ dist/
 
 # Original assignment, kept locally and not published
 spec/*.pdf
+
+# Git worktrees used by parallel agents
+.claude/worktrees/
