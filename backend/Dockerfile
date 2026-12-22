@@ -28,9 +28,10 @@ USER www-data
 ENV FRANKENPHP_CONFIG="num_threads 8"
 
 # Runs on every start, because the environment variables do not exist while the image is built.
-# No seeding here: the current seeder would create a test account and fail on the second start.
+# db:seed fills an empty database and does nothing once products exist.
 # SERVER_NAME=":port" makes the server speak plain HTTP, as Render handles HTTPS itself.
 CMD php artisan config:cache \
     && php artisan route:cache \
     && php artisan migrate --force \
+    && php artisan db:seed --force \
     && SERVER_NAME=":${PORT:-10000}" exec frankenphp run --config /etc/frankenphp/Caddyfile
