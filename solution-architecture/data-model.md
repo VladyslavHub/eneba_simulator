@@ -1,6 +1,6 @@
 # Data model
 
-Planned, except `USER`, which already exists. Only the important fields are shown.
+Built: the tables and seed data exist. Only the important fields are shown.
 
 ```mermaid
 erDiagram
@@ -19,6 +19,7 @@ erDiagram
     }
     PRODUCT {
         string name
+        string slug UK "used in the page address"
         string platform
         string region
         string genre
@@ -34,7 +35,7 @@ erDiagram
         int old_price_cents "set for deals"
     }
     DIGITAL_KEY {
-        string code
+        string code UK
         string status "free, reserved or sold"
         datetime reserved_until
     }
@@ -47,7 +48,7 @@ erDiagram
         int price_cents "price when bought"
     }
     HOMEPAGE_BLOCK {
-        string type "banner, best sellers or deals"
+        string type "banner, best_sellers or deals"
         string title
         int position
         string banner_content "banner only"
@@ -55,6 +56,7 @@ erDiagram
 ```
 
 - **An offer connects a product and a seller.** This is what lets a buyer compare several sellers on one product page.
+- **A key points to the order item** that reserved or bought it. A free key points to none, and the database enforces this.
 - **Stock is the number of free keys**, so there is no separate counter that could become wrong.
 - **An order item keeps the price paid**, so later price changes do not alter old orders.
 - **A reservation expires by time.** A reserved key whose `reserved_until` has passed counts as free.

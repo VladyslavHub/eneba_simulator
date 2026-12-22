@@ -31,6 +31,8 @@ Diagrams are in [solution-architecture](../solution-architecture/README.md).
 | Database | PostgreSQL | Free hosting is available, and `pg_trgm` avoids a separate search engine |
 | Code style | Simple and conventional | The author must be able to explain all of it |
 
+The database tables and seed data behind these features are built (`php artisan db:seed`). A feature stays "Planned" until buyers can use it.
+
 ## Out of scope
 
 | Left out | Reason |

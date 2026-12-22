@@ -18,6 +18,7 @@ In `backend/`, run `cp .env.example .env`, set `DB_USERNAME` to your macOS user 
     composer install
     php artisan key:generate
     php artisan migrate
+    php artisan db:seed
     php artisan serve
 
 In `frontend/`, in a second terminal:
