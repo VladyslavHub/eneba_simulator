@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\OfferController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
@@ -14,4 +16,18 @@ Route::get('/suggestions', [ProductController::class, 'suggestions']);
 // Anything that is not a slug is a 404 before it reaches the database.
 Route::get('/products/{slug}', [ProductController::class, 'show'])->where('slug', '[a-z0-9-]+');
 
-Route::get('/user', fn (Request $request) => $request->user())->middleware('auth:sanctum');
+Route::get('/offers', [OfferController::class, 'index']);
+
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/user', [AuthController::class, 'user']);
+
+    Route::get('/orders', [OrderController::class, 'index']);
+    Route::post('/orders', [OrderController::class, 'store']);
+    // Longer numbers do not fit the id column.
+    Route::get('/orders/{id}', [OrderController::class, 'show'])->where('id', '[0-9]{1,18}');
+    Route::post('/orders/{id}/pay', [OrderController::class, 'pay'])->where('id', '[0-9]{1,18}');
+});

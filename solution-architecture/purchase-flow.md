@@ -1,6 +1,6 @@
 # Purchase flow
 
-Planned. A purchase starts from the homepage or from search.
+The API is built (sign-in, create order, pay); the screens are planned. A purchase starts from the homepage or from search.
 
 ```mermaid
 sequenceDiagram
@@ -44,6 +44,8 @@ sequenceDiagram
     end
 ```
 
-- **Why lock the keys?** Two buyers may want the last key at the same moment. Locking the row means only one of them can reserve it.
+- **Why lock the keys?** Two buyers may want the last key at the same moment. Locking the row means only one of them can reserve it. A checkout skips keys another one has locked (`SKIP LOCKED`) instead of waiting for them.
+- **One pending order per account.** A new checkout releases the buyer's earlier unpaid order, so one account cannot hold all the stock.
+- **An order can be paid once.** Paying locks the order and checks that its keys are still reserved for it.
 - **Prices come from the database**, never from the browser, so a buyer cannot change them.
 - **Reservations last 10 minutes**, so a buyer who leaves during payment does not hold a key forever. No background job is needed: the next purchase treats an expired reservation as free.
