@@ -26,8 +26,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'user']);
 
     Route::get('/orders', [OrderController::class, 'index']);
-    Route::post('/orders', [OrderController::class, 'store']);
+    Route::post('/orders', [OrderController::class, 'store'])->middleware('throttle:orders');
     // Longer numbers do not fit the id column.
     Route::get('/orders/{id}', [OrderController::class, 'show'])->where('id', '[0-9]{1,18}');
-    Route::post('/orders/{id}/pay', [OrderController::class, 'pay'])->where('id', '[0-9]{1,18}');
+    Route::post('/orders/{id}/pay', [OrderController::class, 'pay'])->where('id', '[0-9]{1,18}')->middleware('throttle:orders');
 });

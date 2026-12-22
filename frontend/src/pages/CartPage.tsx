@@ -46,7 +46,9 @@ export default function CartPage() {
 
   const lines = cart.map((line) => ({ ...line, offer: offers.data.data.find((offer) => offer.id === line.offer_id) }))
   const total = lines.reduce((sum, line) => sum + (line.offer?.price_cents ?? 0) * line.quantity, 0)
-  const blocked = lines.some((line) => !line.offer || line.offer.stock < line.quantity)
+  // Low stock only warns: the keys may be held by this buyer's own unpaid order, which a new checkout
+  // releases. The server decides.
+  const blocked = lines.some((line) => !line.offer)
 
   function orderError() {
     const body = order.error instanceof ApiError && order.error.status === 409 ? order.error.body : null
@@ -76,7 +78,11 @@ export default function CartPage() {
                     <p className="text-sm">{formatPrice(offer.price_cents)} each</p>
                     {offer.stock < quantity && (
                       <p className="text-sm font-bold text-accent">
-                        {offer.stock === 0 ? 'Out of stock. Remove it to continue.' : `Only ${offer.stock} left.`}
+                        {offer.stock === 0 ? 'Out of stock.' : `Only ${offer.stock} left.`} Your{' '}
+                        <Link to="/orders" className="underline">
+                          unpaid order
+                        </Link>{' '}
+                        may be holding keys: checking out again releases them.
                       </p>
                     )}
                   </div>

@@ -18,9 +18,9 @@ Diagrams are in [solution-architecture](../solution-architecture/README.md).
 | Homepage | Several blocks, each with content from its own backend service or database, nothing hardcoded in the frontend | One endpoint lists the blocks in order, and each block has its own endpoint and service class | Planned |
 | Search | Search from anywhere, coping with typos and partial names where possible | PostgreSQL `pg_trgm` | Built |
 | Product page | Product details and offers from several sellers | One product has many offers | Built |
-| Checkout | Cart, payment, receive the digital key | Keys are reserved with row locking so none is sold twice | API built, screens planned |
-| Authentication | Sign up, sign in, checkout and order history only for signed-in users | Laravel Sanctum | API built, screens planned |
-| Eneba styling | Colors, typography, spacing and components follow eneba.com on every screen | Tailwind CSS with shared design values, own name "Keyhaven" and no Eneba logo or artwork | Started: header, store and product page |
+| Checkout | Cart, payment, receive the digital key | Keys are reserved with row locking so none is sold twice | Built |
+| Authentication | Sign up, sign in, checkout and order history only for signed-in users | Laravel Sanctum | Built |
+| Eneba styling | Colors, typography, spacing and components follow eneba.com on every screen | Tailwind CSS with shared design values, own name "Keyhaven" and no Eneba logo or artwork | Started: header, store, product page, sign-in, cart and orders |
 
 ## Technical choices
 
@@ -63,8 +63,8 @@ The database tables and seed data behind these features are built (`php artisan 
 
 - **Search:** a box in the header shows up to 5 suggestions while typing, and Enter opens the store with all matches, best match first. It searches product names only. A name matches if it contains the text or has a word at least 0.3 alike (`pg_trgm` word similarity).
 - **Store:** filters for platform, region, genre and price range. Sorting by price (up or down), name or popularity. Numbered pages of 20 products. The price shown is the cheapest offer in stock, and a price filter hides products that are out of stock.
-- **Sign-up and sign-in:** name, email and a password of at least 8 characters. Attempts are limited per minute, mainly per email, because visitors share the proxy's IP address. The catch: someone who knows an email can block its sign-in for a minute.
-- **Checkout:** up to 10 different offers and 5 keys of each. All lines are reserved or none. A new checkout releases the buyer's earlier pending order. An expired order stays "pending" but cannot be paid.
+- **Sign-up and sign-in:** name, email and a password of at least 8 characters. Sign-in attempts are limited per minute: 5 per email and IP address, 20 per email, 60 per IP address. Behind the hosting proxies many visitors can share an address, so there someone who knows an email may still block its sign-in for a minute.
+- **Checkout:** at most 10 keys in one order (5 per offer), and at most 20 paid keys per account in 24 hours, because payment is simulated and one account could otherwise empty the shop. Creating and paying orders are each limited to 10 per minute per account. All lines are reserved or none. A new checkout releases the buyer's earlier pending order. An expired order stays "pending" but cannot be paid.
 - **Homepage:** three blocks. A banner from the database, best sellers counted from paid orders (with seeded orders to start), and deals (offers with a higher old price stored).
 
 ## Build order

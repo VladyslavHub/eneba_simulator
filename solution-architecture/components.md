@@ -7,8 +7,8 @@ flowchart TB
     visitor([Visitor or buyer])
 
     subgraph frontend["Frontend: React and TypeScript"]
-        browse["Pages: store, product,<br/>header search"]
-        pages["Pages: homepage, cart,<br/>checkout, orders"]
+        browse["Pages: store, product, sign-in,<br/>cart, orders, header search"]
+        pages["Homepage"]
         client[API client]
         cart[("Cart<br/>(browser localStorage)")]
     end
@@ -32,7 +32,7 @@ flowchart TB
     visitor --> pages
     browse --> client
     pages --> client
-    pages --> cart
+    browse --> cart
     client --> auth
     client --> catalog
     client --> product
@@ -53,7 +53,7 @@ flowchart TB
     checkout --> payment
 
     classDef planned stroke-dasharray: 5 5
-    class pages,cart,homepage,banner,best,deals planned
+    class pages,homepage,banner,best,deals planned
 ```
 
 - **The frontend only displays data.** It calls the API and has no homepage content of its own.

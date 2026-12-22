@@ -23,17 +23,28 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Behind Vercel and Render many visitors share a proxy's IP address, so the strict limit
-        // is per email and the IP limit is only a generous ceiling.
-        foreach (['login' => [5, 60], 'register' => [3, 20]] as $name => [$perEmail, $perIp]) {
-            RateLimiter::for($name, function (Request $request) use ($perEmail, $perIp) {
-                $email = $request->input('email');
+        // Behind Vercel and Render many visitors can share a proxy's IP address,
+        // so the IP limits are only a generous ceiling.
+        RateLimiter::for('login', fn (Request $request) => [
+            // Strict for one visitor guessing one account. Refused attempts do not count towards
+            // the looser per-email limit, so a single stranger cannot lock the owner out.
+            Limit::perMinute(5)->by('email-ip:'.$this->email($request).'|'.$request->ip()),
+            Limit::perMinute(20)->by('email:'.$this->email($request)),
+            Limit::perMinute(60)->by('ip:'.$request->ip()),
+        ]);
+        RateLimiter::for('register', fn (Request $request) => [
+            Limit::perMinute(3)->by('email:'.$this->email($request)),
+            Limit::perMinute(20)->by('ip:'.$request->ip()),
+        ]);
+        // Creating and paying orders, counted separately.
+        RateLimiter::for('orders', fn (Request $request) => Limit::perMinute(10)
+            ->by($request->route()->uri().'|'.$request->user()->id));
+    }
 
-                return [
-                    Limit::perMinute($perEmail)->by('email:'.(is_string($email) ? Str::lower($email) : '')),
-                    Limit::perMinute($perIp)->by('ip:'.$request->ip()),
-                ];
-            });
-        }
+    private function email(Request $request): string
+    {
+        $email = $request->input('email');
+
+        return is_string($email) ? Str::lower($email) : '';
     }
 }

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -48,13 +49,32 @@ class AuthTest extends TestCase
         $this->postJson('/api/login', ['email' => ['a'], 'password' => "a\0b"])->assertUnprocessable();
     }
 
-    public function test_sign_in_attempts_are_limited_per_email(): void
+    public function test_sign_in_attempts_are_limited_without_locking_out_the_owner(): void
     {
+        $attempt = fn (string $ip, string $email = 'ann@example.com') => $this->withServerVariables(['REMOTE_ADDR' => $ip])
+            ->postJson('/api/login', ['email' => $email, 'password' => 'wrong-pass']);
+
         foreach (range(1, 5) as $i) {
-            $this->postJson('/api/login', ['email' => 'ann@example.com', 'password' => 'wrong-pass'])->assertUnprocessable();
+            $attempt('10.0.0.1')->assertUnprocessable();
         }
-        $this->postJson('/api/login', ['email' => 'ANN@example.com', 'password' => 'wrong-pass'])->assertTooManyRequests();
-        $this->postJson('/api/login', ['email' => 'bob@example.com', 'password' => 'wrong-pass'])->assertUnprocessable();
+        $attempt('10.0.0.1', 'ANN@example.com')->assertTooManyRequests();
+        // Another visitor, who may be the owner, can still try.
+        $attempt('10.0.0.2')->assertUnprocessable();
+
+        // Many addresses together are stopped by the per-email limit: 6 attempts so far, 20 allowed.
+        foreach (range(3, 16) as $i) {
+            $attempt("10.0.0.{$i}")->assertUnprocessable();
+        }
+        $attempt('10.0.0.17')->assertTooManyRequests();
+        $attempt('10.0.0.17', 'bob@example.com')->assertUnprocessable();
+    }
+
+    public function test_a_sign_up_that_loses_the_race_for_an_email_gets_422(): void
+    {
+        // Another request saves the same email between the check and the insert.
+        User::creating(fn () => DB::table('users')->insert(['name' => 'Bea', 'email' => 'ann@example.com', 'password' => 'x']));
+
+        $this->postJson('/api/register', self::ACCOUNT)->assertUnprocessable()->assertJsonValidationErrorFor('email');
     }
 
     public function test_guests_get_401_json(): void

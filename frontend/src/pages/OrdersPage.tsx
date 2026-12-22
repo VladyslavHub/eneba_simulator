@@ -35,7 +35,7 @@ export default function OrdersPage() {
               </p>
               <p className="text-sm text-muted">
                 {new Date(order.created_at).toLocaleString('en-IE')}:{' '}
-                {isExpired(order) ? 'expired' : order.status === 'pending' ? 'awaiting payment' : order.status}
+                {isExpired(order) ? 'expired' : { pending: 'awaiting payment', paid: 'paid', failed: 'cancelled' }[order.status]}
               </p>
               <p className="text-sm">{order.items.map((item) => item.product.name).join(', ')}</p>
             </Link>

@@ -18,6 +18,11 @@ class OrderController extends Controller
 {
     private const MAX_PER_OFFER = 5;
 
+    // Payment is simulated, so without these one free account could "buy" the whole shop.
+    private const MAX_PER_ORDER = 10;
+
+    private const MAX_PAID_PER_DAY = 20;
+
     public function index(Request $request): JsonResponse
     {
         $orders = $request->user()->orders()
@@ -45,11 +50,11 @@ class OrderController extends Controller
             // so two parallel requests cannot each keep a reservation.
             $user = User::lockForUpdate()->findOrFail($request->user()->id);
             $this->releasePendingOrders($user);
+            $this->abortIfOverDailyLimit($user, $quantities->sum());
 
             // Prices come from the database, never from the browser.
             $prices = Offer::whereIn('id', $quantities->keys())->pluck('price_cents', 'id');
             $order = $user->orders()->forceCreate([
-                'user_id' => $user->id,
                 'status' => 'pending',
                 'total_cents' => $quantities->map(fn (int $quantity, int $id) => $quantity * $prices[$id])->sum(),
             ]);
@@ -70,13 +75,17 @@ class OrderController extends Controller
         $outcome = $request->validate(['outcome' => ['required', Rule::in(['success', 'decline'])]])['outcome'];
 
         $order = DB::transaction(function () use ($request, $id, $outcome) {
+            // The same lock as in checkout, taken first in both: payments and checkouts of one
+            // account run one at a time, so the daily limit cannot be passed by a race.
+            $user = User::lockForUpdate()->findOrFail($request->user()->id);
             // A second payment of the same order waits here, then sees it is no longer pending.
-            $order = $request->user()->orders()->lockForUpdate()->findOrFail($id);
+            $order = $user->orders()->lockForUpdate()->findOrFail($id);
             $this->abortUnlessPayable($order);
 
             $keys = $this->lockHeldKeys($order);
 
             if ($outcome === 'success') {
+                $this->abortIfOverDailyLimit($user, (int) $order->items()->sum('quantity'));
                 DigitalKey::whereKey($keys)->update(['status' => 'sold', 'reserved_until' => null]);
                 $order->forceFill(['status' => 'paid'])->save();
             } else {
@@ -99,15 +108,30 @@ class OrderController extends Controller
             'items.*.quantity' => ['required', 'integer', 'between:1,'.self::MAX_PER_OFFER],
         ])['items'];
 
+        // Cast first: "7" and "+7" are the same offer.
         $quantities = collect($items)
-            ->groupBy('offer_id')
+            ->groupBy(fn (array $line) => (int) $line['offer_id'])
             ->map(fn (Collection $lines) => (int) $lines->sum('quantity'));
 
         if ($quantities->max() > self::MAX_PER_OFFER) {
             throw ValidationException::withMessages(['items' => 'At most '.self::MAX_PER_OFFER.' keys of one offer.']);
         }
 
+        if ($quantities->sum() > self::MAX_PER_ORDER) {
+            throw ValidationException::withMessages(['items' => 'At most '.self::MAX_PER_ORDER.' keys in one order.']);
+        }
+
         return $quantities;
+    }
+
+    /** Call with the user row locked. */
+    private function abortIfOverDailyLimit(User $user, int $wanted): void
+    {
+        // A paid order never changes again, so updated_at is when it was paid.
+        $paid = $user->orders()->where('status', 'paid')->where('updated_at', '>', now()->subDay())->select('id');
+        $left = max(0, self::MAX_PAID_PER_DAY - (int) OrderItem::whereIn('order_id', $paid)->sum('quantity'));
+
+        abort_if($wanted > $left, 409, 'You can buy at most '.self::MAX_PAID_PER_DAY." keys in 24 hours. You can buy {$left} more now.");
     }
 
     private function reserve(Order $order, int $offerId, int $quantity, int $price): void
@@ -132,7 +156,6 @@ class OrderController extends Controller
         }
 
         $item = $order->items()->forceCreate([
-            'order_id' => $order->id,
             'offer_id' => $offerId,
             'quantity' => $quantity,
             'price_cents' => $price,

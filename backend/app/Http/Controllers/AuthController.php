@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -27,7 +28,12 @@ class AuthController extends Controller
             'password' => ['bail', 'required', 'string', 'min:8', 'max:72', self::TEXT, 'confirmed'],
         ]);
 
-        $user = User::create($data);
+        try {
+            $user = User::create($data);
+        } catch (UniqueConstraintViolationException) {
+            // Another sign-up took the email after the check above.
+            throw ValidationException::withMessages(['email' => 'The email has already been taken.']);
+        }
         Auth::guard('web')->login($user);
         // A new session id, so an id planted before sign-in is worthless.
         $request->session()->regenerate();

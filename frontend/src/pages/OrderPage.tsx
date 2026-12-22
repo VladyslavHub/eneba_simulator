@@ -61,7 +61,7 @@ export default function OrderPage() {
       {(status === 'failed' || expired) && (
         <div role="alert" className="bg-panel p-4">
           <p className="mb-2 font-bold">
-            {expired ? 'Your reservation expired.' : 'The payment was declined.'} You have not been charged.
+            {expired ? 'Your reservation expired.' : 'This order was cancelled.'} You have not been charged.
           </p>
           <Link to="/cart" className="text-accent underline">
             Back to cart to try again
@@ -84,7 +84,7 @@ export default function OrderPage() {
                 </p>
               </div>
             </div>
-            {item.keys && (
+            {item.keys.length > 0 && (
               <ul className="mt-3 space-y-2">
                 {item.keys.map((key) => (
                   <li key={key} className="flex flex-wrap items-center justify-between gap-2 bg-bar p-2">

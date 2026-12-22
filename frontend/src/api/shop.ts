@@ -25,7 +25,7 @@ export type Order = {
     price_cents: number
     seller: { name: string }
     product: Omit<OfferProduct, 'region'>
-    keys?: string[] // only when paid
+    keys: string[] // empty until paid
   }[]
 }
 

@@ -15,7 +15,8 @@ function parse(text: string | null): CartLine[] {
     return (lines as CartLine[])
       .filter(
         (line) =>
-          Number.isInteger(line?.offer_id) &&
+          Number.isSafeInteger(line?.offer_id) &&
+          line.offer_id > 0 &&
           Number.isInteger(line.quantity) &&
           line.quantity >= 1 &&
           line.quantity <= MAX_QUANTITY,
