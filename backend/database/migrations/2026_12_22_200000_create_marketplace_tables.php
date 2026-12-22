@@ -34,7 +34,7 @@ return new class extends Migration
         Schema::create('offers', function (Blueprint $table) {
             $table->id();
             $table->foreignId('product_id')->constrained();
-            $table->foreignId('seller_id')->constrained()->index();
+            $table->foreignId('seller_id')->index()->constrained();
             $table->integer('price_cents')->index();
             $table->integer('old_price_cents')->nullable();
             $table->timestamps();
@@ -45,7 +45,7 @@ return new class extends Migration
 
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->index();
+            $table->foreignId('user_id')->index()->constrained();
             $table->string('status')->default('pending');
             $table->integer('total_cents');
             $table->timestamps();
@@ -56,7 +56,7 @@ return new class extends Migration
         Schema::create('order_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('order_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('offer_id')->constrained()->index();
+            $table->foreignId('offer_id')->index()->constrained();
             $table->integer('quantity');
             $table->integer('price_cents');
             $table->timestamps();
@@ -68,7 +68,7 @@ return new class extends Migration
         Schema::create('digital_keys', function (Blueprint $table) {
             $table->id();
             $table->foreignId('offer_id')->constrained();
-            $table->foreignId('order_item_id')->nullable()->constrained()->index();
+            $table->foreignId('order_item_id')->nullable()->index()->constrained();
             $table->string('code')->unique();
             $table->string('status')->default('free');
             $table->timestamp('reserved_until')->nullable();

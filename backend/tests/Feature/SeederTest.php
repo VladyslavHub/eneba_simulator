@@ -24,6 +24,7 @@ class SeederTest extends TestCase
         $this->assertTrue(Offer::whereDoesntHave('digitalKeys', fn ($keys) => $keys->where('status', 'free'))->exists());
         $this->assertTrue(Order::where('status', 'paid')->exists());
         $this->assertSame(3, HomepageBlock::count());
+        $this->assertArrayNotHasKey('code', DigitalKey::first()->toArray());
 
         foreach (Product::pluck('cover_image') as $cover) {
             $this->assertFileExists(base_path("../frontend/public{$cover}"));

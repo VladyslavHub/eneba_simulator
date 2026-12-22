@@ -24,7 +24,7 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
-        // A fixed seed gives the same "random" catalog every time.
+        // A fixed seed gives the same "random" catalog every time (key codes excepted).
         mt_srand(2026);
 
         // All or nothing: a half-seeded database would be skipped on the next run.
@@ -104,11 +104,11 @@ class DatabaseSeeder extends Seeder
         }
     }
 
-    /** The codes are made up and unlock nothing. */
+    /** The codes are made up, but this repository is public, so they must not be predictable from the fixed seed. */
     private function createKeys(Offer $offer, int $count, array $attributes = ['status' => 'free']): void
     {
         for ($i = 0; $i < $count; $i++) {
-            $code = implode('-', str_split(strtoupper(substr(md5((string) mt_rand()), 0, 15)), 5));
+            $code = implode('-', str_split(strtoupper(Str::random(15)), 5));
             $offer->digitalKeys()->create(['code' => $code] + $attributes);
         }
     }
