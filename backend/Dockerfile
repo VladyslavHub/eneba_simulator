@@ -1,8 +1,13 @@
 # Production image for Render. FrankenPHP is a web server with PHP built in that handles requests in parallel.
 FROM dunglas/frankenphp:1-php8.5-alpine
 
+# setcap -r: the image's server binary carries a file capability (to open port 80), and Render refuses
+# to run such binaries (frankenphp issues #335 and #991). We use a high port, so it is not needed.
+# expose_php=Off stops responses from announcing the PHP version.
 RUN install-php-extensions pdo_pgsql \
-    && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+    && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && echo "expose_php=Off" > "$PHP_INI_DIR/conf.d/app.ini" \
+    && setcap -r /usr/local/bin/frankenphp
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
@@ -14,6 +19,10 @@ RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-a
 
 COPY . .
 RUN composer dump-autoload --no-dev --optimize
+
+# Run as an ordinary user, which can write only where Laravel and the web server need to.
+RUN chown -R www-data:www-data storage bootstrap/cache /data/caddy /config/caddy
+USER www-data
 
 # Each thread can hold one database connection, and Aiven's free plan allows only 20.
 ENV FRANKENPHP_CONFIG="num_threads 8"

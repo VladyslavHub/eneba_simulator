@@ -15,8 +15,8 @@ The database tables are created automatically when the API starts. `pg_trgm` is 
 ## 2. API (Render)
 
 1. In a terminal, in `backend/`, run `php artisan key:generate --show` and copy the whole output, including `base64:`. This is the production `APP_KEY`, which Laravel uses to encrypt cookies.
-2. If Aiven put your database outside Europe, first change `region` in `render.yaml` (`oregon`, `ohio`, `virginia`, `frankfurt` or `singapore`). It cannot be changed later.
-3. Sign up at https://render.com with GitHub. Choose **New > Blueprint** and select this repository. Render reads `render.yaml`.
+2. If Aiven put your database outside Europe, first change `region` in `render.yaml` (`oregon`, `ohio`, `virginia`, `frankfurt` or `singapore`). It cannot be changed later. Commit the change and merge it to `main`, because Render reads the file from there.
+3. Sign up at https://render.com with GitHub. Choose **New > Blueprint** and select this repository. A Blueprint is Render's name for setting up a service from a settings file in the repository, here `render.yaml`, instead of filling in forms.
 4. Render asks for these values:
 
    | Variable | Value |
@@ -43,6 +43,8 @@ In Render, open the service's **Environment** tab, set these and save (the servi
 - `SANCTUM_STATEFUL_DOMAINS`: `your-project.vercel.app` (no `https://`, no slash). Sign-in will only work from this address.
 
 Then open the Vercel address. The page should say the API and database are ok.
+
+Also open `/api/health` on both addresses, `https://<your-service>.onrender.com` and `https://your-project.vercel.app`. The answers must match. If they differ, check the service name in `frontend/vercel.json`.
 
 ## 5. Check the wake-up wait
 

@@ -20,4 +20,9 @@ class HealthTest extends TestCase
     {
         $this->getJson('/api/user')->assertUnauthorized();
     }
+
+    public function test_user_endpoint_returns_401_without_a_json_accept_header(): void
+    {
+        $this->get('/api/user')->assertUnauthorized();
+    }
 }
