@@ -13,7 +13,7 @@ export default function CopyButton({ text }: { text: string }) {
   }
 
   return (
-    <button type="button" onClick={copy} aria-label={`${label} ${text}`} className="cursor-pointer bg-accent px-4 py-1 font-bold text-card">
+    <button type="button" onClick={copy} aria-label={`${label} ${text}`} className="btn px-4 py-1">
       {label}
     </button>
   )

@@ -18,7 +18,7 @@ export default function AddToCart({ offer }: { offer: Offer }) {
         disabled={label !== 'Add to cart'}
         onClick={() => setQuantity(offer.id, inCart + 1)}
         aria-label={`${label}, from ${offer.seller.name}`}
-        className="cursor-pointer bg-accent px-4 py-2 font-bold text-card disabled:cursor-default disabled:opacity-50"
+        className="btn px-4"
       >
         {label}
       </button>

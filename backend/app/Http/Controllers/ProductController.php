@@ -65,10 +65,7 @@ class ProductController extends Controller
         $page = $query->orderBy('name')->orderBy('products.id')->paginate(20);
 
         return response()->json([
-            'data' => collect($page->items())->map(fn (Product $product) => [
-                ...$product->only('name', 'slug', 'platform', 'region', 'genre', 'cover_image', 'price_cents', 'old_price_cents'),
-                'in_stock' => $product->price_cents !== null,
-            ]),
+            'data' => collect($page->items())->map->toCard(),
             'meta' => [
                 'current_page' => $page->currentPage(),
                 'last_page' => $page->lastPage(),

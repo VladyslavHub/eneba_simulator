@@ -31,13 +31,26 @@ class Product extends Model
             ->orderByRaw('word_similarity(?, name) DESC, similarity(?, name) DESC', [$term, $term]);
     }
 
-    /** Adds price_cents and old_price_cents of the cheapest offer in stock, both null if there is none. */
-    public function scopeWithBestPrice(Builder $query): void
+    /** The fields of a product card. Needs the price from withBestPrice(). */
+    public function toCard(): array
+    {
+        return [
+            ...$this->only('name', 'slug', 'platform', 'region', 'genre', 'cover_image', 'price_cents', 'old_price_cents'),
+            'in_stock' => $this->price_cents !== null,
+        ];
+    }
+
+    /**
+     * Adds price_cents and old_price_cents of the cheapest offer in stock, both null if there is none.
+     * With $dealsOnly, only offers with an old price count.
+     */
+    public function scopeWithBestPrice(Builder $query, bool $dealsOnly = false): void
     {
         // DISTINCT ON keeps the first row for each product, here the cheapest.
         $best = Offer::query()
             ->selectRaw('DISTINCT ON (product_id) product_id, price_cents, old_price_cents')
             ->whereHas('digitalKeys', fn (Builder $q) => $q->available())
+            ->when($dealsOnly, fn (Builder $q) => $q->whereNotNull('old_price_cents'))
             ->orderBy('product_id')
             ->orderBy('price_cents')
             ->orderBy('id');

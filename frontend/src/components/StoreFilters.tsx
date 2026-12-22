@@ -37,7 +37,7 @@ export default function StoreFilters({ params, onChange }: Props) {
   }
 
   return (
-    <div className="space-y-4 bg-panel p-4">
+    <div className="space-y-4 rounded-lg bg-panel p-4">
       {selects.map(({ name, label, options }) => {
         const value = params.get(name) ?? ''
         // Keep the chosen value visible even before the option list has loaded.
@@ -81,7 +81,7 @@ export default function StoreFilters({ params, onChange }: Props) {
             ))}
           </div>
         </fieldset>
-        <button type="submit" className="mt-2 w-full bg-accent py-2 font-bold text-card">
+        <button type="submit" className="btn mt-2 w-full">
           Apply price
         </button>
       </form>

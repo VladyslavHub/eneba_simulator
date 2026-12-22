@@ -18,7 +18,7 @@ export default function Layout() {
   }, [pathname])
 
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <header className="bg-bar">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4">
           <Link to="/" className="text-2xl font-extrabold tracking-tight">
@@ -36,9 +36,12 @@ export default function Layout() {
           <SearchBox urlText={search} />
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <Outlet />
       </main>
+      <footer className="bg-bar px-4 py-6 text-center text-sm text-muted">
+        Keyhaven is a demo shop: the games are invented and payment is simulated.
+      </footer>
     </div>
   )
 }

@@ -54,12 +54,12 @@ export default function OrderPage() {
       <h1 className="text-2xl font-bold">Order #{order.data.data.id}</h1>
 
       {status === 'paid' && (
-        <p role="status" className="bg-panel p-4 font-bold text-discount">
+        <p role="status" className="rounded-lg bg-panel p-4 font-bold text-discount">
           Payment successful. Your keys are below.
         </p>
       )}
       {(status === 'failed' || expired) && (
-        <div role="alert" className="bg-panel p-4">
+        <div role="alert" className="rounded-lg bg-panel p-4">
           <p className="mb-2 font-bold">
             {expired ? 'Your reservation expired.' : 'This order was cancelled.'} You have not been charged.
           </p>
@@ -71,7 +71,7 @@ export default function OrderPage() {
 
       <ul className="space-y-2">
         {items.map((item) => (
-          <li key={item.offer_id} className="bg-card p-3">
+          <li key={item.offer_id} className="rounded-lg bg-card p-3">
             <div className="flex items-center gap-3">
               <img src={item.product.cover_image} alt="" className="h-20 w-15 object-cover" />
               <div className="min-w-0 flex-1">
@@ -100,7 +100,7 @@ export default function OrderPage() {
       <p className="text-right text-xl font-bold">Total: {formatPrice(total_cents)}</p>
 
       {status === 'pending' && !expired && (
-        <section className="bg-panel p-4">
+        <section className="rounded-lg bg-panel p-4">
           <h2 className="text-xl font-bold">Simulated payment</h2>
           <p className="text-sm text-muted">This is a demo. No real money is taken and no card is needed.</p>
           {expires_at && (
@@ -121,7 +121,7 @@ export default function OrderPage() {
               type="button"
               disabled={pay.isPending}
               onClick={() => pay.mutate('success')}
-              className="cursor-pointer bg-accent px-6 py-2 font-bold text-card disabled:opacity-50"
+              className="btn"
             >
               Simulate successful payment
             </button>
@@ -129,7 +129,7 @@ export default function OrderPage() {
               type="button"
               disabled={pay.isPending}
               onClick={() => pay.mutate('decline')}
-              className="cursor-pointer border border-muted px-6 py-2 font-bold disabled:opacity-50"
+              className="btn-outline"
             >
               Simulate declined payment
             </button>

@@ -1,6 +1,6 @@
 # Purchase flow
 
-Built, except the homepage. A purchase starts from the homepage or from search.
+Built. A purchase starts from the homepage or from search.
 
 ```mermaid
 sequenceDiagram

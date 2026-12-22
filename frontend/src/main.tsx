@@ -1,13 +1,14 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, Route, Routes } from 'react-router'
 import { ApiError } from './api/client'
 import { setUser } from './auth'
 import Layout from './components/Layout.tsx'
 import RequireAuth from './components/RequireAuth.tsx'
 import AuthPage from './pages/AuthPage.tsx'
 import CartPage from './pages/CartPage.tsx'
+import HomePage from './pages/HomePage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import OrderPage from './pages/OrderPage.tsx'
 import OrdersPage from './pages/OrdersPage.tsx'
@@ -37,8 +38,7 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
-            {/* The homepage is a later milestone, so / shows the store for now. */}
-            <Route path="/" element={<Navigate to="/store" replace />} />
+            <Route path="/" element={<HomePage />} />
             <Route path="/store" element={<StorePage />} />
             <Route path="/product/:slug" element={<ProductPage />} />
             <Route path="/cart" element={<CartPage />} />

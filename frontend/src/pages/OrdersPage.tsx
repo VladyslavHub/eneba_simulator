@@ -28,7 +28,7 @@ export default function OrdersPage() {
       <ul className="space-y-2">
         {orders.data.data.map((order) => (
           <li key={order.id}>
-            <Link to={`/orders/${order.id}`} className="block bg-card p-4 outline-region hover:outline-2">
+            <Link to={`/orders/${order.id}`} className="block rounded-lg bg-card p-4 outline-region hover:outline-2">
               <p className="flex justify-between gap-2 font-bold">
                 <span>Order #{order.id}</span>
                 <span>{formatPrice(order.total_cents)}</span>

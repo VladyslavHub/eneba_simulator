@@ -1,6 +1,6 @@
 # Components
 
-Solid boxes are built. Dashed boxes are planned.
+All parts are built.
 
 ```mermaid
 flowchart TB
@@ -51,9 +51,6 @@ flowchart TB
     best --> db
     deals --> db
     checkout --> payment
-
-    classDef planned stroke-dasharray: 5 5
-    class pages,homepage,banner,best,deals planned
 ```
 
 - **The frontend only displays data.** It calls the API and has no homepage content of its own.

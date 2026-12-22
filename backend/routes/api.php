@@ -2,12 +2,18 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\HomepageController;
 use App\Http\Controllers\OfferController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
+
+Route::get('/homepage', [HomepageController::class, 'index']);
+Route::get('/homepage/banner', [HomepageController::class, 'banner']);
+Route::get('/homepage/best-sellers', [HomepageController::class, 'bestSellers']);
+Route::get('/homepage/deals', [HomepageController::class, 'deals']);
 
 Route::get('/products', [ProductController::class, 'index']);
 // Outside /products so that no product slug can collide with them.

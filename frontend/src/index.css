@@ -15,11 +15,27 @@
 body {
   background: var(--color-page);
   color: white;
+  font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+}
+
+/* One look for every button. Utilities on an element (w-full, px-4) still override these. */
+@layer components {
+  .btn,
+  .btn-outline {
+    @apply inline-block cursor-pointer rounded-md px-6 py-2 text-center font-bold disabled:cursor-default disabled:opacity-50;
+  }
+  .btn {
+    @apply bg-accent text-card enabled:hover:brightness-110;
+  }
+  .btn-outline {
+    @apply border border-muted enabled:hover:bg-panel;
+  }
 }
 
 /* Native dropdown lists ignore the select's background, so set the options too. */
 input,
 select {
+  border-radius: var(--radius-md);
   background: var(--color-card);
   color: white;
   color-scheme: dark;
