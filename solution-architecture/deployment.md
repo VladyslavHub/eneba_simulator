@@ -15,7 +15,8 @@ flowchart LR
         db[("PostgreSQL")]
     end
     browser -->|loads the app| web
-    browser -->|calls /api| api
+    browser -->|calls /api| web
+    web -->|rewrite /api| api
     api -->|SQL| db
 
     classDef planned stroke-dasharray: 5 5
@@ -23,5 +24,5 @@ flowchart LR
 ```
 
 - **The API sleeps** after 15 minutes without traffic and takes about a minute to wake, so the frontend needs clear loading states.
-- **The frontend and API are on different domains**, so production needs either a rewrite on Vercel or a CORS configuration.
+- **The browser sees one domain.** Vercel forwards `/api` to Render (a rewrite), so sign-in cookies work and no CORS setup is needed.
 - **Locally**, all three parts run on one computer and Vite forwards `/api` to Laravel.

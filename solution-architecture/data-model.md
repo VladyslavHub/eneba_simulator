@@ -21,6 +21,8 @@ erDiagram
         string name
         string platform
         string region
+        string genre
+        string cover_image
         string description
     }
     SELLER {
@@ -29,10 +31,12 @@ erDiagram
     }
     OFFER {
         int price_cents
+        int old_price_cents "set for deals"
     }
     DIGITAL_KEY {
         string code
         string status "free, reserved or sold"
+        datetime reserved_until
     }
     ORDER {
         string status "pending, paid or failed"
@@ -46,10 +50,12 @@ erDiagram
         string type "banner, best sellers or deals"
         string title
         int position
+        string banner_content "banner only"
     }
 ```
 
 - **An offer connects a product and a seller.** This is what lets a buyer compare several sellers on one product page.
 - **Stock is the number of free keys**, so there is no separate counter that could become wrong.
 - **An order item keeps the price paid**, so later price changes do not alter old orders.
+- **A reservation expires by time.** A reserved key whose `reserved_until` has passed counts as free.
 - **Prices are stored in cents** to avoid rounding errors.

@@ -10,11 +10,12 @@ flowchart TB
         status[Temporary status page]
         pages["Pages: homepage, store, product,<br/>cart, checkout, orders"]
         client[API client]
+        cart[("Cart<br/>(browser localStorage)")]
     end
 
     subgraph backend["Backend: Laravel REST API"]
         health[Health check]
-        auth["Authentication<br/>(Sanctum)"]
+        auth["Authentication<br/>(Sanctum cookie sessions)"]
         catalog["Catalog and search"]
         product["Product and offers"]
         checkout["Checkout and orders"]
@@ -25,12 +26,13 @@ flowchart TB
     end
 
     db[("PostgreSQL<br/>with pg_trgm")]
-    payment["Payment<br/>(simulated or Stripe test mode)"]
+    payment["Simulated payment<br/>(success or decline)"]
 
     visitor --> status
     visitor --> pages
     status --> client
     pages --> client
+    pages --> cart
     client --> health
     client --> auth
     client --> catalog
@@ -52,7 +54,7 @@ flowchart TB
     checkout --> payment
 
     classDef planned stroke-dasharray: 5 5
-    class pages,auth,catalog,product,checkout,homepage,banner,best,deals,payment planned
+    class pages,cart,auth,catalog,product,checkout,homepage,banner,best,deals,payment planned
 ```
 
 - **The frontend only displays data.** It calls the API and has no homepage content of its own.

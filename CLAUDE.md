@@ -22,6 +22,12 @@ The author has to explain every part of this code to reviewers, so simple code m
 - Comment on why something is done when it is not obvious, such as row locking in checkout.
 - After building a feature, explain in plain language how it works and why it was built that way.
 
+## Asking the author questions
+
+When you have more than 5 questions for the author at one time, publish them as an artifact (a page they can answer on) instead of listing them only in the chat.
+
+The author's background is Python, not web development. Explain critical web concepts simply and briefly, and weigh tradeoffs against that experience.
+
 ## Keep the spec and diagrams up to date
 
 - `spec/spec.md` is the working spec: scope, feature status, technical choices and open decisions. The PDF beside it is the original assignment: do not edit it or commit it.
@@ -63,13 +69,13 @@ There is no frontend test runner yet. `.claude/launch.json` defines both dev ser
 
 Two independent apps share this repository: a Laravel REST API (`backend/`) and a React single-page app (`frontend/`). Laravel serves only JSON; its default Vite, Blade and npm files were removed on purpose.
 
-- **Requests:** the frontend calls relative `/api/...` URLs through `frontend/src/api/client.ts`, wrapped in TanStack Query. In development, Vite proxies `/api` to port 8000, so there is no CORS setup. Production needs an equivalent rewrite or a CORS configuration.
+- **Requests:** the frontend calls relative `/api/...` URLs through `frontend/src/api/client.ts`, wrapped in TanStack Query. In development, Vite proxies `/api` to port 8000, so there is no CORS setup. Production uses an equivalent Vercel rewrite, so there is no CORS setup there either.
 - **Database:** PostgreSQL everywhere, including tests, because search relies on the `pg_trgm` extension, which a migration enables. Do not switch tests to SQLite. Tests use the separate `eneba_test` database, set in `backend/phpunit.xml`; the username and password still come from `backend/.env`.
-- **Authentication:** Sanctum is installed and `User` has `HasApiTokens`, but there are no sign-up or sign-in endpoints yet.
+- **Authentication:** Sanctum is installed and `User` has `HasApiTokens`, but there are no sign-up or sign-in endpoints yet. They will use Sanctum cookie sessions with CSRF protection, not API tokens.
 
 ## Decisions for upcoming work
 
 - **Search:** use `pg_trgm` for typos and partial names, not a separate search engine. Free hosting for one was not available.
 - **Homepage:** one endpoint returns the ordered list of blocks, and each block loads from its own endpoint and backend service class. The frontend must not hardcode block content, because the assignment requires this.
-- **Checkout:** assign digital keys inside a database transaction with row locking, so a key cannot be sold twice. Payment is simulated or uses Stripe test mode, never real money.
+- **Checkout:** assign digital keys inside a database transaction with row locking, so a key cannot be sold twice. Reservations last 10 minutes and expire lazily, with no background job. Payment is simulated (the buyer picks success or decline), and the cart is kept in the browser.
 - **Planned hosting:** frontend on Vercel, API on Render in Docker, database on Aiven for PostgreSQL. Render's free service sleeps when idle and takes about a minute to wake, so the frontend needs clear loading states.

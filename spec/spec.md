@@ -4,11 +4,17 @@ This is our working spec: what we are building and the scope we chose. The origi
 
 Diagrams are in [solution-architecture](../solution-architecture/README.md).
 
+## Timeline and priorities
+
+- **Deadline:** 28 December 2026. We aim to finish by 27 December and keep a day in reserve.
+- **Understanding the code:** after each step is built, the author goes through it at a basic level before moving on.
+- **Depth:** checkout and search get the extra effort. The other parts work and look right, but stay simple. Both are mostly backend and database logic, closest to the author's Python background.
+
 ## Features
 
 | Feature | Required by the assignment | Our approach | Status |
 |---|---|---|---|
-| Store | Browse all products, filter (for example platform, region, price), sort, search by name | One product list endpoint with filters in the URL | Planned |
+| Store | Browse all products, filter (for example platform, region, price), sort, search by name | One product list endpoint with filters and sorting in the URL, see [behaviour](#behaviour) | Planned |
 | Homepage | Several blocks, each with content from its own backend service or database, nothing hardcoded in the frontend | One endpoint lists the blocks in order, and each block has its own endpoint and service class | Planned |
 | Search | Search from anywhere, coping with typos and partial names where possible | PostgreSQL `pg_trgm` | Extension enabled, product search planned |
 | Product page | Product details and offers from several sellers | One product has many offers | Planned |
@@ -25,13 +31,43 @@ Diagrams are in [solution-architecture](../solution-architecture/README.md).
 | Database | PostgreSQL | Free hosting is available, and `pg_trgm` avoids a separate search engine |
 | Code style | Simple and conventional | The author must be able to explain all of it |
 
+## Out of scope
+
+| Left out | Reason |
+|---|---|
+| Seller dashboard, admin panel | Not asked for. Products, sellers and keys come from a seed script (code that fills the database with sample data) |
+| Reviews, wishlist | Not asked for, and time is better spent on checkout and search |
+| Password reset, email | Needs an email provider, and the assignment asks only for sign up and sign in |
+| Real or test-mode payment provider | Simulated payment is allowed, see below |
+
 ## Deliverables
 
 - [ ] GitHub link
 - [ ] Public URL on a free-tier service
 - [ ] Full AI chat history as Markdown or a link
 
-## Open decisions
+## Decisions
 
-- Payment: simulated, or Stripe test mode
-- Cart: kept in the browser (proposed, because visitors can fill a cart before signing in), or stored in the database
+| Decision | Choice | Tradeoff |
+|---|---|---|
+| Payment | Simulated: the buyer picks "success" or "decline" | We still build reserve, pay and release, without learning Stripe and its webhooks. It looks less realistic |
+| Cart | Kept in the browser (localStorage) | Visitors can fill it before signing in and no cart tables or endpoints are needed. It does not follow the user to another device. Prices and stock still come from the database at checkout |
+| Sign-in | Sanctum cookie sessions, with a Vercel rewrite so the frontend and API share one domain | Scripts on the page cannot read the cookie. Needs CSRF protection (proof that a request came from our own page) and more configuration than a token |
+| Reservation | A key is held for 10 minutes. No background job: an expired reservation counts as free at the next purchase | Works on sleeping free hosting. Expired rows keep the "reserved" status until reused |
+| Catalog data | About 50 invented games with generated placeholder covers, 1 to 4 sellers each | No publisher artwork, but it looks less like eneba.com |
+| Tests | Backend tests for checkout (including no double selling) and search, a few basic ones elsewhere, no frontend tests | The frontend is checked by hand |
+
+## Behaviour
+
+- **Search:** a box in the header shows up to 5 suggestions while typing, and Enter opens the store with all matches, best match first. It searches product names only.
+- **Store:** filters for platform, region, genre and price range. Sorting by price (up or down), name or popularity. Numbered pages of 20 products.
+- **Homepage:** three blocks. A banner from the database, best sellers counted from paid orders (with seeded orders to start), and deals (offers with a higher old price stored).
+
+## Build order
+
+1. Deploy the skeleton, and check that the Vercel rewrite waits long enough for Render to wake up.
+2. Data model and seed data.
+3. Store, search and product page.
+4. Sign-in, cart and checkout.
+5. Homepage and styling.
+6. Fixes, README and final study of the code.

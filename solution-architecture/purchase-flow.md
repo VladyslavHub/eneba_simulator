@@ -8,13 +8,13 @@ sequenceDiagram
     participant Web as React app
     participant API as Laravel API
     participant DB as PostgreSQL
-    participant Pay as Payment
+    participant Pay as Simulated payment
 
     Buyer->>Web: Open a product from homepage or search
     Web->>API: Get product and offers
     API->>DB: Read product, offers and stock
     API-->>Web: Product and offers
-    Buyer->>Web: Add an offer to the cart
+    Buyer->>Web: Add an offer to the cart (kept in the browser)
     Buyer->>Web: Go to checkout
     opt Not signed in
         Buyer->>Web: Sign in or sign up
@@ -26,7 +26,11 @@ sequenceDiagram
     alt Not enough keys
         API-->>Web: Offer is out of stock
     else Keys reserved
-        API->>Pay: Take test payment
+        API-->>Web: Pending order, keys held for 10 minutes
+        Buyer->>Web: Pay, choosing success or decline
+        Web->>API: Pay order
+        API->>DB: Check the reservation has not expired
+        API->>Pay: Take payment with the chosen result
         alt Payment succeeds
             Pay-->>API: Paid
             API->>DB: Mark order paid and keys sold
@@ -42,4 +46,4 @@ sequenceDiagram
 
 - **Why lock the keys?** Two buyers may want the last key at the same moment. Locking the row means only one of them can reserve it.
 - **Prices come from the database**, never from the browser, so a buyer cannot change them.
-- **Reservations need a time limit**, so a buyer who leaves during payment does not hold a key forever.
+- **Reservations last 10 minutes**, so a buyer who leaves during payment does not hold a key forever. No background job is needed: the next purchase treats an expired reservation as free.
