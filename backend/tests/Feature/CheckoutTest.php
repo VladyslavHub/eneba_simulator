@@ -160,6 +160,20 @@ class CheckoutTest extends CheckoutTestCase
         $this->postJson('/api/orders/'.Order::first()->id.'/pay', ['outcome' => 'maybe'])->assertUnprocessable();
     }
 
+    public function test_the_same_offer_written_two_ways_is_not_a_server_error(): void
+    {
+        $offer = $this->offer(5);
+        $this->actingAs(User::factory()->create());
+
+        // "+7" passes the integer rule, but PHP keeps it apart from 7 as an array key.
+        $response = $this->postJson('/api/orders', ['items' => [
+            ['offer_id' => $offer->id, 'quantity' => 1],
+            ['offer_id' => '+'.$offer->id, 'quantity' => 1],
+        ]]);
+
+        $this->assertContains($response->status(), [201, 422]);
+    }
+
     public function test_cart_offers_show_current_price_and_stock(): void
     {
         $offer = $this->offer(2, price: 450);
