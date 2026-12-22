@@ -54,7 +54,7 @@ flowchart TB
     checkout --> payment
 
     classDef planned stroke-dasharray: 5 5
-    class pages,cart,auth,catalog,product,checkout,homepage,banner,best,deals,payment planned
+    class pages,cart,auth,checkout,homepage,banner,best,deals,payment planned
 ```
 
 - **The frontend only displays data.** It calls the API and has no homepage content of its own.

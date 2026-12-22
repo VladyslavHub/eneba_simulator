@@ -1,0 +1,192 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Offer;
+use App\Models\Product;
+use App\Models\Seller;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class ProductApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_search_copes_with_typos_and_partial_names_best_match_first(): void
+    {
+        $this->product('Starfall Odyssey: Embers');
+        $this->product('Starfall Odyssey');
+        $this->product('Iron Meridian');
+
+        foreach (['starfall odyssey', 'Starfal Odisey', 'odisey', 'starf', 'odys'] as $term) {
+            $this->assertNames(['Starfall Odyssey', 'Starfall Odyssey: Embers'], ['search' => $term]);
+        }
+        $this->assertNames(['Iron Meridian'], ['search' => 'meridain']);
+        $this->assertNames(['Iron Meridian'], ['search' => 'ridi']);
+        $this->assertNames([], ['search' => 'zzzzz']);
+    }
+
+    public function test_search_treats_wildcards_and_quotes_as_text(): void
+    {
+        $this->product('100% Orange');
+        $this->product('Snake_Case');
+        $this->product('Iron Meridian');
+
+        $this->assertNames(['100% Orange'], ['search' => '%']);
+        $this->assertNames(['Snake_Case'], ['search' => '_']);
+        $this->assertNames([], ['search' => '\\']);
+        $this->assertNames([], ['search' => "'; DROP TABLE products; --"]);
+    }
+
+    public function test_suggestions_return_at_most_five_and_nothing_for_a_blank_query(): void
+    {
+        foreach (range(1, 7) as $number) {
+            $this->product("Quest {$number}", price: 500);
+        }
+
+        $this->getJson('/api/products/suggestions?q=quest')->assertOk()->assertJsonCount(5, 'data')
+            ->assertJsonPath('data.0', ['name' => 'Quest 1', 'slug' => 'quest-1', 'cover_image' => '/c.svg', 'price_cents' => 500]);
+        $this->getJson('/api/products/suggestions?q=%20')->assertOk()->assertExactJson(['data' => []]);
+        $this->getJson('/api/products/suggestions')->assertOk()->assertExactJson(['data' => []]);
+    }
+
+    public function test_price_comes_from_the_cheapest_offer_with_an_available_key(): void
+    {
+        $product = $this->product('Hollow Tide', price: null);
+        $this->offer($product, 100, ['sold']);
+        $this->offer($product, 200, ['held']);
+        $this->offer($product, 300, ['expired'], oldPrice: 900);
+        $this->offer($product, 400, ['free', 'free', 'expired', 'held', 'sold']);
+        $this->product('Gone', price: null);
+
+        $this->getJson('/api/products?sort=name')
+            ->assertJsonPath('data.0.in_stock', false)
+            ->assertJsonPath('data.0.price_cents', null)
+            ->assertJsonPath('data.1.in_stock', true)
+            ->assertJsonPath('data.1.price_cents', 300)
+            ->assertJsonPath('data.1.old_price_cents', 900);
+
+        $response = $this->getJson('/api/products/hollow-tide')->assertOk();
+        $this->assertSame([100, 200, 300, 400], $response->json('data.offers.*.price_cents'));
+        $this->assertSame([0, 0, 1, 3], $response->json('data.offers.*.stock'));
+        $response->assertJsonPath('data.offers.0.seller.rating', 4.5);
+        $this->assertStringNotContainsString('CODE-', $response->getContent());
+    }
+
+    public function test_filters_combine(): void
+    {
+        $this->product('A', price: 100, platform: 'Steam');
+        $this->product('B', price: 500, platform: 'Steam');
+        $this->product('C', price: 900, platform: 'Xbox', region: 'Europe', genre: 'Racing');
+        $this->product('D', price: null);
+
+        $this->assertNames(['A', 'B', 'D'], ['platform' => 'Steam', 'sort' => 'name']);
+        $this->assertNames(['C'], ['region' => 'Europe', 'genre' => 'Racing']);
+        $this->assertNames(['B'], ['min_price' => 500, 'max_price' => 500]);
+        $this->assertNames(['B'], ['platform' => 'Steam', 'min_price' => 101]);
+
+        $this->getJson('/api/products/filters')->assertExactJson(['data' => [
+            'platforms' => ['Steam', 'Xbox'],
+            'regions' => ['Europe', 'Global'],
+            'genres' => ['Racing', 'RPG'],
+        ]]);
+    }
+
+    public function test_sorting(): void
+    {
+        $this->product('Cheap Quest', price: 100);
+        $popular = $this->product('Pricey Quest', price: 900);
+        $this->product('Gone Quest', price: null);
+        $order = User::factory()->create()->orders()->forceCreate([
+            'user_id' => User::first()->id, 'status' => 'paid', 'total_cents' => 900,
+        ]);
+        $order->items()->forceCreate(['order_id' => $order->id, 'offer_id' => $popular->offers()->first()->id, 'quantity' => 2, 'price_cents' => 900]);
+
+        $this->assertNames(['Pricey Quest', 'Cheap Quest', 'Gone Quest'], []);
+        $this->assertNames(['Cheap Quest', 'Pricey Quest', 'Gone Quest'], ['sort' => 'price_asc']);
+        $this->assertNames(['Pricey Quest', 'Cheap Quest', 'Gone Quest'], ['sort' => 'price_desc']);
+        $this->assertNames(['Cheap Quest', 'Gone Quest', 'Pricey Quest'], ['sort' => 'name']);
+        // A chosen sort replaces the best-match order.
+        $this->assertNames(['Cheap Quest', 'Pricey Quest', 'Gone Quest'], ['search' => 'quest', 'sort' => 'price_asc']);
+        $this->assertNames(['Pricey Quest', 'Cheap Quest', 'Gone Quest'], ['search' => 'quest', 'sort' => 'popularity']);
+    }
+
+    public function test_pages_hold_twenty_products(): void
+    {
+        foreach (range(1, 21) as $number) {
+            $this->product(sprintf('Game %02d', $number));
+        }
+
+        $this->getJson('/api/products?page=2&search=game')
+            ->assertJsonPath('meta', ['current_page' => 2, 'last_page' => 2, 'total' => 21, 'per_page' => 20])
+            ->assertJsonPath('data.0.name', 'Game 21');
+    }
+
+    public function test_bad_parameters_are_rejected_and_unknown_products_are_404(): void
+    {
+        foreach ([
+            'sort=cheapest', 'page=0', 'page=abc', 'page=9223372036854775807', 'min_price=-1', 'min_price=1.5',
+            'max_price=99999999999', 'search[]=a', 'platform[]=a', 'search=a%00b', 'search=%FF',
+            'search='.Str::repeat('a', 101),
+        ] as $query) {
+            $this->getJson("/api/products?{$query}")->assertUnprocessable();
+        }
+        $this->getJson('/api/products/suggestions?q[]=a')->assertUnprocessable();
+
+        foreach (['nope', 'No_Such'] as $slug) {
+            $this->get("/api/products/{$slug}")->assertNotFound()->assertHeader('Content-Type', 'application/json');
+        }
+    }
+
+    private function assertNames(array $names, array $query): void
+    {
+        $response = $this->getJson('/api/products?'.http_build_query($query))->assertOk();
+
+        $this->assertSame($names, $response->json('data.*.name'), json_encode($query));
+    }
+
+    /** A product with one offer and one free key, or no offers when the price is null. */
+    private function product(string $name, ?int $price = 1000, string $platform = 'Steam', string $region = 'Global', string $genre = 'RPG'): Product
+    {
+        $product = Product::forceCreate(compact('name', 'platform', 'region', 'genre') + [
+            'slug' => Str::slug($name), 'description' => 'A game.', 'cover_image' => '/c.svg',
+        ]);
+        if ($price !== null) {
+            $this->offer($product, $price, ['free']);
+        }
+
+        return $product;
+    }
+
+    /** Each key is free, sold, held (reserved) or expired (reservation over). */
+    private function offer(Product $product, int $price, array $keys, ?int $oldPrice = null): Offer
+    {
+        $seller = Seller::forceCreate(['name' => 'Seller '.Str::random(8), 'rating' => 4.5]);
+        $offer = $product->offers()->forceCreate([
+            'product_id' => $product->id, 'seller_id' => $seller->id, 'price_cents' => $price, 'old_price_cents' => $oldPrice,
+        ]);
+        $order = User::factory()->create()->orders()->forceCreate([
+            'user_id' => User::first()->id, 'total_cents' => $price,
+        ]);
+        // Pending, so these keys do not count towards popularity.
+        $item = $order->items()->forceCreate([
+            'order_id' => $order->id, 'offer_id' => $offer->id, 'quantity' => 1, 'price_cents' => $price,
+        ]);
+
+        foreach ($keys as $key) {
+            $offer->digitalKeys()->forceCreate([
+                'offer_id' => $offer->id,
+                'code' => 'CODE-'.Str::random(10),
+                'status' => in_array($key, ['held', 'expired']) ? 'reserved' : $key,
+                'order_item_id' => $key === 'free' ? null : $item->id,
+                'reserved_until' => match ($key) {
+                    'held' => now()->addMinute(), 'expired' => now()->subMinute(), default => null
+                },
+            ]);
+        }
+
+        return $offer;
+    }
+}
