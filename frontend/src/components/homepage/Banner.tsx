@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router'
 import { apiGet } from '../../api/client'
 import type { Banner as BannerResponse } from '../../api/homepage'
 import { ErrorMessage, Loading } from '../Status.tsx'
@@ -16,9 +15,6 @@ export default function Banner({ title }: { title: string }) {
       {banner.isPending && <Loading />}
       {banner.isError && <ErrorMessage onRetry={() => banner.refetch()} />}
       {banner.data && <p className="mt-3 max-w-xl text-lg text-muted">{banner.data.data.text}</p>}
-      <Link to="/store" className="btn mt-6">
-        Browse all games
-      </Link>
     </section>
   )
 }

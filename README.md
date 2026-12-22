@@ -58,7 +58,7 @@ See [docs/deploy.md](docs/deploy.md).
 
 - **Payment is simulated:** the buyer picks success or decline.
 - **Purchase limits are per account only** (10 keys an order, 20 a day), so someone with many accounts can still empty the shop.
-- **Visitors can share an IP address** behind the hosting proxies, so limits by address can affect other people. Someone who knows an email can block its sign-in for a minute.
+- **Visitors can share an IP address** behind the hosting proxies, so limits by address can affect other people. Someone who knows an email can block its sign-in for a minute, and if all visitors share one address, a flood of requests could block sign-in and sign-up for everyone.
 - **The cart is kept in the browser,** so it does not follow you to another device.
 - **The free hosting sleeps** when idle, so the first load can take about a minute.
 - No password reset, email, reviews, seller dashboard or admin panel.
