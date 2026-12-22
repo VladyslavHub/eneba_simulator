@@ -11,8 +11,8 @@ export function Loading() {
 export function ErrorMessage({ onRetry }: { onRetry: () => void }) {
   return (
     <div role="alert" className="py-16 text-center">
-      <p className="mb-3">Something went wrong while loading this page.</p>
-      <button type="button" onClick={onRetry} className="bg-accent px-6 py-2 font-bold text-card">
+      <p className="mb-3">Something went wrong while loading this content.</p>
+      <button type="button" onClick={onRetry} className="btn">
         Try again
       </button>
     </div>

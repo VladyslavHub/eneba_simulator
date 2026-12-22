@@ -15,12 +15,12 @@ Diagrams are in [solution-architecture](../solution-architecture/README.md).
 | Feature | Required by the assignment | Our approach | Status |
 |---|---|---|---|
 | Store | Browse all products, filter (for example platform, region, price), sort, search by name | One product list endpoint with filters and sorting in the URL, see [behaviour](#behaviour) | Built |
-| Homepage | Several blocks, each with content from its own backend service or database, nothing hardcoded in the frontend | One endpoint lists the blocks in order, and each block has its own endpoint and service class | Planned |
+| Homepage | Several blocks, each with content from its own backend service or database, nothing hardcoded in the frontend | One endpoint lists the blocks in order, and each block has its own endpoint and service class | Built |
 | Search | Search from anywhere, coping with typos and partial names where possible | PostgreSQL `pg_trgm` | Built |
 | Product page | Product details and offers from several sellers | One product has many offers | Built |
 | Checkout | Cart, payment, receive the digital key | Keys are reserved with row locking so none is sold twice | Built |
 | Authentication | Sign up, sign in, checkout and order history only for signed-in users | Laravel Sanctum | Built |
-| Eneba styling | Colors, typography, spacing and components follow eneba.com on every screen | Tailwind CSS with shared design values, own name "Keyhaven" and no Eneba logo or artwork | Started: header, store, product page, sign-in, cart and orders |
+| Eneba styling | Colors, typography, spacing and components follow eneba.com on every screen | Tailwind CSS with shared design values, own name "Keyhaven" and no Eneba logo or artwork | Built |
 
 ## Technical choices
 
@@ -66,7 +66,7 @@ The database tables and seed data behind these features are built (`php artisan 
 - **Store:** filters for platform, region, genre and price range. Sorting by price (up or down), name or popularity. Numbered pages of 20 products. The price shown is the cheapest offer in stock, and a price filter hides products that are out of stock.
 - **Sign-up and sign-in:** name, email and a password of at least 8 characters. Sign-in attempts are limited per minute: 5 per email and IP address, 20 per email, 60 per IP address. Behind the hosting proxies many visitors can share an address, so there someone who knows an email may still block its sign-in for a minute.
 - **Checkout:** at most 10 keys in one order (5 per offer), and at most 20 paid keys per account in 24 hours, because payment is simulated and one account could otherwise empty the shop. Creating and paying orders are each limited to 10 per minute per account. All lines are reserved or none. A new checkout releases the buyer's earlier pending order. An expired order stays "pending" but cannot be paid.
-- **Homepage:** three blocks. A banner from the database, best sellers counted from paid orders (with seeded orders to start), and deals (offers with a higher old price stored).
+- **Homepage:** three blocks. A banner from the database, best sellers counted from paid orders (with seeded orders to start), and deals (offers in stock with a higher old price stored, biggest discount first). Each product block shows up to 8 products. A block that fails to load shows its own retry button, and the frontend skips block types it does not know.
 
 ## Build order
 

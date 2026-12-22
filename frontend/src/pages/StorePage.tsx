@@ -42,7 +42,7 @@ export default function StorePage() {
             type="button"
             aria-expanded={showFilters}
             onClick={() => setShowFilters(!showFilters)}
-            className="w-full bg-panel py-2 font-bold md:hidden"
+            className="w-full cursor-pointer rounded-md bg-panel py-2 font-bold md:hidden"
           >
             {showFilters ? 'Hide filters' : 'Show filters'}
           </button>
@@ -154,7 +154,7 @@ export default function StorePage() {
             to={pageUrl(page)}
             onClick={() => window.scrollTo(0, 0)}
             aria-current={page === current ? 'page' : undefined}
-            className={`min-w-10 px-3 py-2 text-center font-bold ${page === current ? 'bg-accent text-card' : 'bg-panel'}`}
+            className={`min-w-10 rounded-md px-3 py-2 text-center font-bold ${page === current ? 'bg-accent text-card' : 'bg-panel'}`}
           >
             {page}
           </Link>

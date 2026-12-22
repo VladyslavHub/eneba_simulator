@@ -78,7 +78,7 @@ export default function SearchBox({ urlText }: { urlText: string }) {
         }}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
-        className="w-full border border-muted px-4 py-3"
+        className="w-full rounded-md border border-muted px-4 py-3"
       />
       <ul
         id="search-suggestions"

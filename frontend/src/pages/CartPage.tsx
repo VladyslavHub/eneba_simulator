@@ -35,7 +35,7 @@ export default function CartPage() {
     return (
       <div className="py-16 text-center">
         <h1 className="mb-3 text-2xl font-bold">Your cart is empty</h1>
-        <Link to="/store" className="inline-block bg-accent px-6 py-2 font-bold text-card">
+        <Link to="/store" className="btn">
           Go to the store
         </Link>
       </div>
@@ -64,7 +64,7 @@ export default function CartPage() {
           const max = Math.min(offer?.stock ?? 0, MAX_QUANTITY)
           const name = offer?.product.name ?? 'this offer'
           return (
-            <li key={offer_id} className="flex flex-wrap items-center gap-3 bg-card p-3">
+            <li key={offer_id} className="flex flex-wrap items-center gap-3 rounded-lg bg-card p-3">
               {offer ? (
                 <>
                   <img src={offer.product.cover_image} alt="" className="h-20 w-15 object-cover" />
@@ -118,7 +118,7 @@ export default function CartPage() {
         })}
       </ul>
 
-      <div className="mt-4 bg-panel p-4 text-right">
+      <div className="mt-4 rounded-lg bg-panel p-4 text-right">
         <p className="mb-3 text-xl font-bold">Total: {formatPrice(total)}</p>
         {order.isError && (
           <p role="alert" className="mb-3 font-bold text-accent">
@@ -126,7 +126,7 @@ export default function CartPage() {
           </p>
         )}
         {user.data === null ? (
-          <Link to="/login?next=/cart" className="inline-block bg-accent px-6 py-2 font-bold text-card">
+          <Link to="/login?next=/cart" className="btn">
             Sign in to check out
           </Link>
         ) : (
@@ -134,7 +134,7 @@ export default function CartPage() {
             type="button"
             disabled={user.isPending || blocked || order.isPending}
             onClick={() => order.mutate(cart)}
-            className="cursor-pointer bg-accent px-6 py-2 font-bold text-card disabled:cursor-default disabled:opacity-50"
+            className="btn"
           >
             {order.isPending ? 'Reserving keys…' : 'Checkout'}
           </button>

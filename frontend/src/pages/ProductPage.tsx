@@ -28,13 +28,13 @@ export default function ProductPage() {
 
   return (
     <article className="grid items-start gap-6 md:grid-cols-[18rem_1fr]">
-      <img src={cover_image} alt="" className="mx-auto w-full max-w-72" />
+      <img src={cover_image} alt="" className="mx-auto w-full max-w-72 rounded-lg" />
       <div className="space-y-6">
         <header>
           <h1 className="text-3xl font-bold">{name}</h1>
           <dl className="mt-3 flex flex-wrap gap-2 text-sm">
             {Object.entries({ Platform: platform, Region: region, Genre: genre }).map(([label, value]) => (
-              <div key={label} className="bg-panel px-3 py-1">
+              <div key={label} className="rounded-md bg-panel px-3 py-1">
                 <dt className="inline text-muted">{label}: </dt>
                 <dd className="inline font-bold">{value}</dd>
               </div>
@@ -47,7 +47,7 @@ export default function ProductPage() {
           {sorted.length === 0 && <p className="text-muted">No sellers offer this game right now.</p>}
           <ul className="space-y-2">
             {sorted.map((offer) => (
-              <li key={offer.id} className="flex items-center justify-between gap-4 bg-card p-4">
+              <li key={offer.id} className="flex items-center justify-between gap-4 rounded-lg bg-card p-4">
                 <div>
                   <p className="font-bold">{offer.seller.name}</p>
                   <p className="text-sm text-muted">Rating {Number(offer.seller.rating).toFixed(1)}</p>

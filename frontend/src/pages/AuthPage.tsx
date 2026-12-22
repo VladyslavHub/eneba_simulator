@@ -39,7 +39,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     : (['email', 'password'] as const)
 
   return (
-    <div className="mx-auto max-w-sm bg-panel p-6">
+    <div className="mx-auto max-w-sm rounded-lg bg-panel p-6">
       <h1 className="mb-4 text-2xl font-bold">{isRegister ? 'Sign up' : 'Sign in'}</h1>
       <form onSubmit={onSubmit} className="space-y-4">
         {names.map((name) => {
@@ -73,7 +73,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             {errorText(submit.error)}
           </p>
         )}
-        <button type="submit" disabled={submit.isPending} className="w-full cursor-pointer bg-accent py-2 font-bold text-card disabled:opacity-50">
+        <button type="submit" disabled={submit.isPending} className="btn w-full">
           {submit.isPending ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'}
         </button>
       </form>

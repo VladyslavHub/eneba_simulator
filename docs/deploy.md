@@ -42,7 +42,7 @@ In Render, open the service's **Environment** tab, set these and save (the servi
 - `APP_URL`: `https://your-project.vercel.app`
 - `SANCTUM_STATEFUL_DOMAINS`: `your-project.vercel.app` (no `https://`, no slash). Sign-in will only work from this address.
 
-Then open the Vercel address. The page should say the API and database are ok.
+Then open the Vercel address. The homepage should show the banner, best sellers and deals.
 
 Also open `/api/health` on both addresses, `https://<your-service>.onrender.com` and `https://your-project.vercel.app`. The answers must match. If they differ, check the service name in `frontend/vercel.json`.
 
@@ -60,7 +60,7 @@ Render stops a free service after 15 minutes without traffic, and starting it ta
 
 ## Good to know
 
-- **Sample data** is not loaded on start yet. That comes with the data model.
+- **Sample data** is loaded when the API first starts on an empty database, and not again.
 - **Aiven powers off** free services that stay unused. It emails first, and you can power it back on in the console. Check it before showing the project to anyone.
 - **Secrets added to `render.yaml` later** are not asked for again: add them in the **Environment** tab.
 - **Proxy limit:** the Render address is also reachable directly, and the API sees a proxy's address instead of the visitor's. Any rate limit must not rely on the IP address alone.
