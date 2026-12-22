@@ -1,1 +1,26 @@
 @import "tailwindcss";
+
+/* Shared design values, following eneba.com's look. Use them as bg-page, text-accent and so on. */
+@theme {
+  --color-page: #401da6; /* page background */
+  --color-bar: #30147c; /* header and popups */
+  --color-panel: #4e27bd; /* filter and offer boxes */
+  --color-card: #1f0e52; /* product cards and inputs */
+  --color-accent: #f8df4b; /* call to action */
+  --color-region: #5fd0b0;
+  --color-discount: #a4e24a;
+  --color-muted: #c4b7ee; /* secondary text */
+}
+
+body {
+  background: var(--color-page);
+  color: white;
+}
+
+/* Native dropdown lists ignore the select's background, so set the options too. */
+input,
+select {
+  background: var(--color-card);
+  color: white;
+  color-scheme: dark;
+}

@@ -2,13 +2,61 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Product extends Model
 {
     public function offers(): HasMany
     {
         return $this->hasMany(Offer::class);
+    }
+
+    /** Names that contain the term, or have a word close to it (typos). Best match first. */
+    public function scopeSearch(Builder $query, string $term): void
+    {
+        // How alike a word must be for <% to match. The default, 0.6, misses typos like "odisey".
+        DB::statement('SET pg_trgm.word_similarity_threshold = 0.3');
+
+        // % and _ are wildcards in LIKE, so a typed one must be escaped to mean itself.
+        $like = '%'.addcslashes($term, '%_\\').'%';
+
+        // Both ILIKE and <% can use the trigram index on the name.
+        $query->where(fn (Builder $q) => $q
+            ->where('name', 'ilike', $like)
+            ->orWhereRaw('? <% name', [$term]))
+            // The closest word wins; between equals, the name with less extra text.
+            ->orderByRaw('word_similarity(?, name) DESC, similarity(?, name) DESC', [$term, $term]);
+    }
+
+    /** Adds price_cents and old_price_cents of the cheapest offer in stock, both null if there is none. */
+    public function scopeWithBestPrice(Builder $query): void
+    {
+        // DISTINCT ON keeps the first row for each product, here the cheapest.
+        $best = Offer::query()
+            ->selectRaw('DISTINCT ON (product_id) product_id, price_cents, old_price_cents')
+            ->whereHas('digitalKeys', fn (Builder $q) => $q->available())
+            ->orderBy('product_id')
+            ->orderBy('price_cents')
+            ->orderBy('id');
+
+        $query->leftJoinSub($best, 'best', 'best.product_id', '=', 'products.id')
+            ->select('products.*', 'best.price_cents', 'best.old_price_cents');
+    }
+
+    /** Most units in paid orders first. */
+    public function scopeOrderByPopularity(Builder $query): void
+    {
+        $sales = OrderItem::query()
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->join('offers', 'offers.id', '=', 'order_items.offer_id')
+            ->where('orders.status', 'paid')
+            ->groupBy('offers.product_id')
+            ->selectRaw('offers.product_id, SUM(order_items.quantity) AS units');
+
+        $query->leftJoinSub($sales, 'sales', 'sales.product_id', '=', 'products.id')
+            ->orderByRaw('COALESCE(sales.units, 0) DESC');
     }
 }
