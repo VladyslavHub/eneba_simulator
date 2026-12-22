@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { ApiError, apiGet } from '../api/client'
 import type { ProductDetails } from '../api/products'
+import AddToCart from '../components/AddToCart.tsx'
 import Price from '../components/Price.tsx'
 import { ErrorMessage, Loading } from '../components/Status.tsx'
 import NotFoundPage from './NotFoundPage.tsx'
@@ -56,6 +57,7 @@ export default function ProductPage() {
                 </div>
                 <div className="text-right">
                   <Price cents={offer.price_cents} oldCents={offer.old_price_cents} />
+                  <AddToCart offer={offer} />
                 </div>
               </li>
             ))}
