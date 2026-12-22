@@ -14,13 +14,13 @@ Diagrams are in [solution-architecture](../solution-architecture/README.md).
 
 | Feature | Required by the assignment | Our approach | Status |
 |---|---|---|---|
-| Store | Browse all products, filter (for example platform, region, price), sort, search by name | One product list endpoint with filters and sorting in the URL, see [behaviour](#behaviour) | Planned |
+| Store | Browse all products, filter (for example platform, region, price), sort, search by name | One product list endpoint with filters and sorting in the URL, see [behaviour](#behaviour) | Built |
 | Homepage | Several blocks, each with content from its own backend service or database, nothing hardcoded in the frontend | One endpoint lists the blocks in order, and each block has its own endpoint and service class | Planned |
-| Search | Search from anywhere, coping with typos and partial names where possible | PostgreSQL `pg_trgm` | Extension enabled, product search planned |
-| Product page | Product details and offers from several sellers | One product has many offers | Planned |
+| Search | Search from anywhere, coping with typos and partial names where possible | PostgreSQL `pg_trgm` | Built |
+| Product page | Product details and offers from several sellers | One product has many offers | Built |
 | Checkout | Cart, payment, receive the digital key | Keys are reserved with row locking so none is sold twice | Planned |
 | Authentication | Sign up, sign in, checkout and order history only for signed-in users | Laravel Sanctum | Package installed, endpoints planned |
-| Eneba styling | Colors, typography, spacing and components follow eneba.com on every screen | Tailwind CSS with shared design values | Planned |
+| Eneba styling | Colors, typography, spacing and components follow eneba.com on every screen | Tailwind CSS with shared design values, own name "Keyhaven" and no Eneba logo or artwork | Started: header, store and product page |
 
 ## Technical choices
 
@@ -62,8 +62,8 @@ The database tables and seed data behind these features are built (`php artisan 
 
 ## Behaviour
 
-- **Search:** a box in the header shows up to 5 suggestions while typing, and Enter opens the store with all matches, best match first. It searches product names only.
-- **Store:** filters for platform, region, genre and price range. Sorting by price (up or down), name or popularity. Numbered pages of 20 products.
+- **Search:** a box in the header shows up to 5 suggestions while typing, and Enter opens the store with all matches, best match first. It searches product names only. A name matches if it contains the text or has a word at least 0.3 alike (`pg_trgm` word similarity).
+- **Store:** filters for platform, region, genre and price range. Sorting by price (up or down), name or popularity. Numbered pages of 20 products. The price shown is the cheapest offer in stock, and a price filter hides products that are out of stock.
 - **Homepage:** three blocks. A banner from the database, best sellers counted from paid orders (with seeded orders to start), and deals (offers with a higher old price stored).
 
 ## Build order

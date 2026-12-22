@@ -7,8 +7,8 @@ flowchart TB
     visitor([Visitor or buyer])
 
     subgraph frontend["Frontend: React and TypeScript"]
-        status[Temporary status page]
-        pages["Pages: homepage, store, product,<br/>cart, checkout, orders"]
+        browse["Pages: store, product,<br/>header search"]
+        pages["Pages: homepage, cart,<br/>checkout, orders"]
         client[API client]
         cart[("Cart<br/>(browser localStorage)")]
     end
@@ -28,12 +28,11 @@ flowchart TB
     db[("PostgreSQL<br/>with pg_trgm")]
     payment["Simulated payment<br/>(success or decline)"]
 
-    visitor --> status
+    visitor --> browse
     visitor --> pages
-    status --> client
+    browse --> client
     pages --> client
     pages --> cart
-    client --> health
     client --> auth
     client --> catalog
     client --> product
@@ -54,7 +53,7 @@ flowchart TB
     checkout --> payment
 
     classDef planned stroke-dasharray: 5 5
-    class pages,cart,auth,catalog,product,checkout,homepage,banner,best,deals,payment planned
+    class pages,cart,auth,checkout,homepage,banner,best,deals,payment planned
 ```
 
 - **The frontend only displays data.** It calls the API and has no homepage content of its own.
