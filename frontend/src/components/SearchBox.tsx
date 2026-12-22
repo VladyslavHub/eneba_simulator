@@ -5,12 +5,19 @@ import { apiGet } from '../api/client'
 import type { Suggestions } from '../api/products'
 import { formatPrice } from '../format'
 
-export default function SearchBox({ initialText }: { initialText: string }) {
+export default function SearchBox({ urlText }: { urlText: string }) {
   const navigate = useNavigate()
-  const [text, setText] = useState(initialText)
+  const [text, setText] = useState(urlText)
+  const [seenUrlText, setSeenUrlText] = useState(urlText)
   const [term, setTerm] = useState('') // the text after the user pauses typing
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1) // suggestion chosen with the arrow keys, -1 is none
+
+  // Follow the URL (for example on "back") without remounting, which would lose keyboard focus.
+  if (urlText !== seenUrlText) {
+    setSeenUrlText(urlText)
+    setText(urlText)
+  }
 
   // Debounce: every key press restarts the timer, so we do not call the API on each letter.
   useEffect(() => {
@@ -20,7 +27,7 @@ export default function SearchBox({ initialText }: { initialText: string }) {
 
   const suggestions = useQuery({
     queryKey: ['suggestions', term],
-    queryFn: ({ signal }) => apiGet<Suggestions>(`/products/suggestions?q=${encodeURIComponent(term)}`, signal),
+    queryFn: ({ signal }) => apiGet<Suggestions>(`/suggestions?q=${encodeURIComponent(term)}`, signal),
     enabled: term.length >= 2,
     placeholderData: keepPreviousData,
   })

@@ -14,13 +14,13 @@ Diagrams are in [solution-architecture](../solution-architecture/README.md).
 
 | Feature | Required by the assignment | Our approach | Status |
 |---|---|---|---|
-| Store | Browse all products, filter (for example platform, region, price), sort, search by name | One product list endpoint with filters and sorting in the URL, see [behaviour](#behaviour) | API built, page planned |
+| Store | Browse all products, filter (for example platform, region, price), sort, search by name | One product list endpoint with filters and sorting in the URL, see [behaviour](#behaviour) | Built |
 | Homepage | Several blocks, each with content from its own backend service or database, nothing hardcoded in the frontend | One endpoint lists the blocks in order, and each block has its own endpoint and service class | Planned |
-| Search | Search from anywhere, coping with typos and partial names where possible | PostgreSQL `pg_trgm` | API built (search and suggestions), search box planned |
-| Product page | Product details and offers from several sellers | One product has many offers | API built, page planned |
+| Search | Search from anywhere, coping with typos and partial names where possible | PostgreSQL `pg_trgm` | Built |
+| Product page | Product details and offers from several sellers | One product has many offers | Built |
 | Checkout | Cart, payment, receive the digital key | Keys are reserved with row locking so none is sold twice | Planned |
 | Authentication | Sign up, sign in, checkout and order history only for signed-in users | Laravel Sanctum | Package installed, endpoints planned |
-| Eneba styling | Colors, typography, spacing and components follow eneba.com on every screen | Tailwind CSS with shared design values | Planned |
+| Eneba styling | Colors, typography, spacing and components follow eneba.com on every screen | Tailwind CSS with shared design values, own name "Keyhaven" and no Eneba logo or artwork | Started: header, store and product page |
 
 ## Technical choices
 

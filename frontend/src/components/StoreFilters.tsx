@@ -11,7 +11,7 @@ type Props = {
 export default function StoreFilters({ params, onChange }: Props) {
   const filters = useQuery({
     queryKey: ['filters'],
-    queryFn: ({ signal }) => apiGet<Filters>('/products/filters', signal),
+    queryFn: ({ signal }) => apiGet<Filters>('/filters', signal),
   })
 
   const selects = [
@@ -70,6 +70,8 @@ export default function StoreFilters({ params, onChange }: Props) {
                 name={name}
                 type="number"
                 min="0"
+                // The API takes at most 2147483647 cents.
+                max="21474836.47"
                 step="0.01"
                 defaultValue={toEuros(name)}
                 aria-label={name === 'min_price' ? 'Minimum price' : 'Maximum price'}

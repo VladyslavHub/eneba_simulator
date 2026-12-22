@@ -1,7 +1,7 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { apiGet } from '../api/client'
+import { ApiError, apiGet } from '../api/client'
 import type { ProductList } from '../api/products'
 import ProductCard from '../components/ProductCard.tsx'
 import { ErrorMessage, Loading } from '../components/Status.tsx'
@@ -10,6 +10,7 @@ import StoreFilters from '../components/StoreFilters.tsx'
 /** The URL is the only place filters, sorting and page are stored, so links and "back" just work. */
 export default function StorePage() {
   const [params, setParams] = useSearchParams()
+  const queryClient = useQueryClient()
   const [showFilters, setShowFilters] = useState(false) // phones only
 
   const query = params.toString()
@@ -34,7 +35,7 @@ export default function StorePage() {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">{search ? `Results for "${search}"` : 'All games'}</h1>
+      <h1 className="mb-4 text-2xl font-bold break-words">{search ? `Results for "${search}"` : 'All games'}</h1>
       <div className="grid items-start gap-4 md:grid-cols-[15rem_1fr]">
         <aside>
           <button
@@ -82,9 +83,36 @@ export default function StorePage() {
 
   function results() {
     if (products.isPending) return <Loading />
-    if (products.isError) return <ErrorMessage onRetry={() => products.refetch()} />
+    if (products.isError) {
+      // 422 means the API rejected a value in the URL, so asking again would not help.
+      if (products.error instanceof ApiError && products.error.status === 422) {
+        return (
+          <p role="alert" className="py-16 text-center">
+            Some filters in the address are not valid.{' '}
+            <Link to="/store" className="text-accent underline">
+              Clear filters
+            </Link>
+          </p>
+        )
+      }
+      // Refetch everything on screen, so the filter dropdowns recover too.
+      return <ErrorMessage onRetry={() => queryClient.refetchQueries({ type: 'active' })} />
+    }
 
     const { data, meta } = products.data
+    // For example ?page=999: there are matches, just not on this page.
+    if (data.length === 0 && meta.total > 0) {
+      const firstPage = new URLSearchParams(params)
+      firstPage.delete('page')
+      return (
+        <p className="py-16 text-center">
+          This page is empty.{' '}
+          <Link to={`?${firstPage}`} className="text-accent underline">
+            Back to page 1
+          </Link>
+        </p>
+      )
+    }
     if (data.length === 0) {
       return (
         <p className="py-16 text-center">

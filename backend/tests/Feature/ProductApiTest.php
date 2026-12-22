@@ -26,6 +26,10 @@ class ProductApiTest extends TestCase
         $this->assertNames(['Iron Meridian'], ['search' => 'meridain']);
         $this->assertNames(['Iron Meridian'], ['search' => 'ridi']);
         $this->assertNames([], ['search' => 'zzzzz']);
+
+        // A weaker match comes last, although its name sorts first.
+        $this->product('A Star Odyssey');
+        $this->assertNames(['Starfall Odyssey', 'Starfall Odyssey: Embers', 'A Star Odyssey'], ['search' => 'starfall odyssey']);
     }
 
     public function test_search_treats_wildcards_and_quotes_as_text(): void
@@ -46,10 +50,19 @@ class ProductApiTest extends TestCase
             $this->product("Quest {$number}", price: 500);
         }
 
-        $this->getJson('/api/products/suggestions?q=quest')->assertOk()->assertJsonCount(5, 'data')
+        $this->getJson('/api/suggestions?q=quest')->assertOk()->assertJsonCount(5, 'data')
             ->assertJsonPath('data.0', ['name' => 'Quest 1', 'slug' => 'quest-1', 'cover_image' => '/c.svg', 'price_cents' => 500]);
-        $this->getJson('/api/products/suggestions?q=%20')->assertOk()->assertExactJson(['data' => []]);
-        $this->getJson('/api/products/suggestions')->assertOk()->assertExactJson(['data' => []]);
+        $this->getJson('/api/suggestions?q=%20')->assertOk()->assertExactJson(['data' => []]);
+        $this->getJson('/api/suggestions')->assertOk()->assertExactJson(['data' => []]);
+    }
+
+    public function test_a_product_named_like_an_endpoint_is_still_reachable(): void
+    {
+        $this->product('Filters');
+        $this->product('Suggestions');
+
+        $this->getJson('/api/products/filters')->assertOk()->assertJsonPath('data.name', 'Filters');
+        $this->getJson('/api/products/suggestions')->assertOk()->assertJsonPath('data.name', 'Suggestions');
     }
 
     public function test_price_comes_from_the_cheapest_offer_with_an_available_key(): void
@@ -87,7 +100,7 @@ class ProductApiTest extends TestCase
         $this->assertNames(['B'], ['min_price' => 500, 'max_price' => 500]);
         $this->assertNames(['B'], ['platform' => 'Steam', 'min_price' => 101]);
 
-        $this->getJson('/api/products/filters')->assertExactJson(['data' => [
+        $this->getJson('/api/filters')->assertExactJson(['data' => [
             'platforms' => ['Steam', 'Xbox'],
             'regions' => ['Europe', 'Global'],
             'genres' => ['Racing', 'RPG'],
@@ -96,13 +109,18 @@ class ProductApiTest extends TestCase
 
     public function test_sorting(): void
     {
-        $this->product('Cheap Quest', price: 100);
+        $cheap = $this->product('Cheap Quest', price: 100);
         $popular = $this->product('Pricey Quest', price: 900);
         $this->product('Gone Quest', price: null);
         $order = User::factory()->create()->orders()->forceCreate([
             'user_id' => User::first()->id, 'status' => 'paid', 'total_cents' => 900,
         ]);
         $order->items()->forceCreate(['order_id' => $order->id, 'offer_id' => $popular->offers()->first()->id, 'quantity' => 2, 'price_cents' => 900]);
+
+        // More units than the paid order, but unpaid, so they must not count.
+        $pending = $order->replicate()->forceFill(['status' => 'pending']);
+        $pending->save();
+        $pending->items()->forceCreate(['order_id' => $pending->id, 'offer_id' => $cheap->offers()->first()->id, 'quantity' => 5, 'price_cents' => 100]);
 
         $this->assertNames(['Pricey Quest', 'Cheap Quest', 'Gone Quest'], []);
         $this->assertNames(['Cheap Quest', 'Pricey Quest', 'Gone Quest'], ['sort' => 'price_asc']);
@@ -133,7 +151,7 @@ class ProductApiTest extends TestCase
         ] as $query) {
             $this->getJson("/api/products?{$query}")->assertUnprocessable();
         }
-        $this->getJson('/api/products/suggestions?q[]=a')->assertUnprocessable();
+        $this->getJson('/api/suggestions?q[]=a')->assertUnprocessable();
 
         foreach (['nope', 'No_Such'] as $slug) {
             $this->get("/api/products/{$slug}")->assertNotFound()->assertHeader('Content-Type', 'application/json');

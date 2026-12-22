@@ -26,8 +26,7 @@ export default function Layout() {
               Store
             </Link>
           </nav>
-          {/* The key resets the box's text when the searched term in the URL changes. */}
-          <SearchBox key={search} initialText={search} />
+          <SearchBox urlText={search} />
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6">
