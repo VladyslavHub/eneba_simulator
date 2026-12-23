@@ -23,7 +23,7 @@ class SeederTest extends TestCase
         $this->assertTrue(Offer::whereNotNull('old_price_cents')->exists());
         $this->assertTrue(Offer::whereDoesntHave('digitalKeys', fn ($keys) => $keys->where('status', 'free'))->exists());
         $this->assertTrue(Order::where('status', 'paid')->exists());
-        $this->assertSame(3, HomepageBlock::count());
+        $this->assertSame(4, HomepageBlock::count());
         $this->assertArrayNotHasKey('code', DigitalKey::first()->toArray());
 
         foreach (Product::pluck('cover_image') as $cover) {

@@ -48,7 +48,7 @@ erDiagram
         int price_cents "price when bought"
     }
     HOMEPAGE_BLOCK {
-        string type "banner, best_sellers or deals"
+        string type "banner, genres, best_sellers or deals"
         string title
         int position
         string banner_content "banner only"

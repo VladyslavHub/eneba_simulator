@@ -102,6 +102,24 @@ class ProductController extends Controller
         ]);
     }
 
+    /** Other games of the same genre that can be bought, most popular first. */
+    public function similar(string $slug): JsonResponse
+    {
+        $product = Product::where('slug', $slug)->firstOrFail();
+
+        $similar = Product::query()
+            ->withBestPrice()
+            ->orderByPopularity()
+            ->where('genre', $product->genre)
+            ->where('products.id', '!=', $product->id)
+            ->whereNotNull('best.price_cents')
+            ->orderBy('name')
+            ->limit(4)
+            ->get();
+
+        return response()->json(['data' => $similar->map->toCard()]);
+    }
+
     public function show(string $slug): JsonResponse
     {
         $product = Product::where('slug', $slug)->firstOrFail();

@@ -23,6 +23,7 @@ flowchart TB
         banner[Banner service]
         best[Best sellers service]
         deals[Deals service]
+        genres[Genres service]
     end
 
     db[("PostgreSQL<br/>with pg_trgm")]
@@ -41,6 +42,7 @@ flowchart TB
     client --> banner
     client --> best
     client --> deals
+    client --> genres
     health --> db
     auth --> db
     catalog --> db
@@ -50,6 +52,7 @@ flowchart TB
     banner --> db
     best --> db
     deals --> db
+    genres --> db
     checkout --> payment
 ```
 

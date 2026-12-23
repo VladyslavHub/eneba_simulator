@@ -9,7 +9,7 @@ type Props = { title: string; path: string; priceLabel?: string }
 /** A titled grid of products, loaded from the block's own endpoint. */
 export default function ProductBlock({ title, path, priceLabel }: Props) {
   const products = useQuery({
-    queryKey: ['homepage', path],
+    queryKey: ['block', path],
     queryFn: ({ signal }) => apiGet<BlockProducts>(path, signal),
   })
 
