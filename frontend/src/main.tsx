@@ -14,6 +14,7 @@ import OrderPage from './pages/OrderPage.tsx'
 import OrdersPage from './pages/OrdersPage.tsx'
 import ProductPage from './pages/ProductPage.tsx'
 import StorePage from './pages/StorePage.tsx'
+import WishlistPage from './pages/WishlistPage.tsx'
 import './index.css'
 
 // A 401 from any request means the session ended, so show the app as signed out.
@@ -46,6 +47,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/login" element={<AuthPage key="login" mode="login" />} />
             <Route path="/register" element={<AuthPage key="register" mode="register" />} />
             <Route element={<RequireAuth />}>
+              <Route path="/wishlist" element={<WishlistPage />} />
               <Route path="/orders" element={<OrdersPage />} />
               <Route path="/orders/:id" element={<OrderPage />} />
             </Route>

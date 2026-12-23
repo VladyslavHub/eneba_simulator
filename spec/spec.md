@@ -23,6 +23,8 @@ Diagrams are in [solution-architecture](../solution-architecture/README.md).
 | Developers | Not required, small addition | Each game has an invented developer. Search matches it, the store filters by it and the product page links to it | Built |
 | Checkout | Cart, payment, receive the digital key | Keys are reserved with row locking so none is sold twice | Built |
 | Authentication | Sign up, sign in, checkout and order history only for signed-in users | Laravel Sanctum | Built |
+| Wishlist | Not required, small addition | Signed-in users save products and see them on their own page | Built |
+| Likes and dislikes | Not required, small addition | One vote per user and product, totals and share of likes shown to everyone | Built |
 | Eneba styling | Colors, typography, spacing and components follow eneba.com on every screen | Tailwind CSS with shared design values, own name "Keynest" and no Eneba logo or artwork | Built |
 
 ## Technical choices
@@ -42,7 +44,7 @@ The database tables and seed data behind these features are built (`php artisan 
 | Left out | Reason |
 |---|---|
 | Seller dashboard, admin panel | Not asked for. Products, sellers and keys come from a seed script (code that fills the database with sample data) |
-| Reviews, wishlist | Not asked for, and time is better spent on checkout and search |
+| Written reviews | Not asked for, and time is better spent on checkout and search |
 | Password reset, email | Needs an email provider, and the assignment asks only for sign up and sign in |
 | Real or test-mode payment provider | Simulated payment is allowed, see below |
 
@@ -68,6 +70,8 @@ The database tables and seed data behind these features are built (`php artisan 
 - **Search:** a box in the header shows up to 5 suggestions while typing, and Enter opens the store with all matches, best match first. It searches product names and developer names. Either matches if it contains the text or has a word at least 0.3 alike (`pg_trgm` word similarity). A developer needs more than 0.5, so that a weak match does not list all of its games.
 - **Store:** filters for type, platform, region, genre, developer, seller and price range. A menu bar under the header opens the store by type, and its Winter Sale button (also on the banner, with the biggest discount) lists only discounted offers in stock. With a seller chosen, the store lists what that seller offers, at that seller's price. Sorting by price (up or down), name or popularity. Numbered pages of 20 products. The price shown is the cheapest offer in stock, and a price filter hides products that are out of stock.
 - **Sign-up and sign-in:** name, email and a password of at least 8 characters. Sign-in attempts are limited per minute: 5 per email and IP address, 20 per email, 60 per IP address. Behind the hosting proxies many visitors can share an address, so there someone who knows an email may still block its sign-in for a minute.
+- **Wishlist:** a heart button on the product page, and a page listing saved products, newest first. Signed-out clicks go to sign-in and back.
+- **Likes and dislikes:** a signed-in user, with or without a purchase, has at most one vote per product and can switch it or take it back. The product page shows both counts and the percentage liked, or "No votes yet". Nobody can see who voted. Database constraints keep one row per user and product, and each change states the wanted result, so a repeated request changes nothing.
 - **Checkout:** at most 10 keys in one order (5 per offer), and at most 20 paid keys per account in 24 hours, because payment is simulated and one account could otherwise empty the shop. Creating and paying orders are each limited to 10 per minute per account. All lines are reserved or none. A new checkout releases the buyer's earlier pending order. An expired order stays "pending" but cannot be paid.
 - **Homepage:** four blocks. A banner from the database, genre shortcuts into the store with a Show all button, best sellers counted from paid orders (with seeded orders to start), and deals (offers in stock with a higher old price stored, biggest discount first). Each product block shows up to 8 products. A block that fails to load shows its own retry button, and the frontend skips block types it does not know.
 

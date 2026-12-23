@@ -5,6 +5,7 @@ import type { ProductDetails } from '../api/products'
 import AddToCart from '../components/AddToCart.tsx'
 import ProductBlock from '../components/homepage/ProductBlock.tsx'
 import Price from '../components/Price.tsx'
+import ProductActions from '../components/ProductActions.tsx'
 import RecentlyViewed from '../components/RecentlyViewed.tsx'
 import RedeemSteps from '../components/RedeemSteps.tsx'
 import { ErrorMessage, Loading } from '../components/Status.tsx'
@@ -23,7 +24,7 @@ export default function ProductPage() {
     return <ErrorMessage onRetry={() => product.refetch()} />
   }
 
-  const { name, category, platform, region, genre, developer, description, cover_image, offers } = product.data.data
+  const { name, category, platform, region, genre, developer, description, cover_image, offers, likes, dislikes } = product.data.data
   // Offers that can be bought first, cheapest first.
   const sorted = [...offers].sort(
     (a, b) => Number(a.stock === 0) - Number(b.stock === 0) || a.price_cents - b.price_cents,
@@ -56,6 +57,8 @@ export default function ProductPage() {
               </p>
             )}
             </header>
+
+          <ProductActions key={slug} slug={slug} likes={likes} dislikes={dislikes} />
 
           <section>
             <h2 className="mb-2 text-xl font-bold">Offers</h2>

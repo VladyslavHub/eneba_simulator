@@ -7,7 +7,7 @@ flowchart TB
     visitor([Visitor or buyer])
 
     subgraph frontend["Frontend: React and TypeScript"]
-        browse["Pages: store, product, sign-in,<br/>cart, orders, header search"]
+        browse["Pages: store, product, sign-in,<br/>cart, orders, wishlist, header search"]
         pages["Homepage"]
         client[API client]
         cart[("Cart<br/>(browser localStorage)")]
@@ -19,6 +19,7 @@ flowchart TB
         catalog["Catalog and search"]
         product["Product and offers"]
         checkout["Checkout and orders"]
+        mine["Wishlist and votes"]
         homepage["Homepage layout<br/>(ordered list of blocks)"]
         banner[Banner service]
         best[Best sellers service]
@@ -39,6 +40,7 @@ flowchart TB
     client --> product
     client --> checkout
     client --> homepage
+    client --> mine
     client --> banner
     client --> best
     client --> deals
@@ -49,6 +51,7 @@ flowchart TB
     product --> db
     checkout --> db
     homepage --> db
+    mine --> db
     banner --> db
     best --> db
     deals --> db

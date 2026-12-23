@@ -33,6 +33,15 @@ export default function Layout() {
             Key<span className="text-accent">nest</span>
           </Link>
           <nav aria-label="Account" className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1 sm:order-last">
+            <Link to="/wishlist" className="flex items-center gap-2 font-semibold hover:text-accent">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6 fill-none stroke-current stroke-2">
+                <path
+                  d="M12 20s-8-4.6-8-10.4A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.6C20 15.4 12 20 12 20Z"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              Wishlist
+            </Link>
             <Link to="/cart" className="flex items-center gap-2 font-semibold hover:text-accent">
               <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6 fill-none stroke-current stroke-2">
                 <path d="M2 3h3l3 12h11l2-8H6M10 20h.01M17 20h.01" strokeLinecap="round" strokeLinejoin="round" />

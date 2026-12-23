@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Seller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
@@ -151,7 +152,12 @@ class ProductController extends Controller
             ->orderBy('id')
             ->get();
 
+        // Only totals are public, never who voted.
+        $votes = DB::table('product_votes')->where('product_id', $product->id);
+
         return response()->json(['data' => [
+            'likes' => $votes->clone()->where('is_like', true)->count(),
+            'dislikes' => $votes->clone()->where('is_like', false)->count(),
             ...$product->only('name', 'slug', 'category', 'platform', 'region', 'genre', 'developer', 'description', 'cover_image'),
             'offers' => $offers->map(fn (Offer $offer) => [
                 ...$offer->only('id', 'price_cents', 'old_price_cents', 'stock'),

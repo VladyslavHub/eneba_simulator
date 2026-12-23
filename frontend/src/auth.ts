@@ -16,10 +16,10 @@ export function useUser() {
   return useQuery({ queryKey: ['user'], queryFn: ({ signal }) => fetchUser(signal) })
 }
 
-/** Sets who is signed in and forgets the previous person's orders. */
+/** Sets who is signed in and forgets the previous person's orders, wishlist and votes. */
 export function setUser(queryClient: QueryClient, user: User | null) {
   queryClient.setQueryData(['user'], user)
-  queryClient.removeQueries({ queryKey: ['orders'] })
+  for (const key of ['orders', 'wishlist', 'mine']) queryClient.removeQueries({ queryKey: [key] })
 }
 
 /** Only paths on our own site, so a crafted ?next= link cannot send a buyer elsewhere. */

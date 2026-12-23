@@ -66,6 +66,10 @@ Compare price, rating and stock on one page. Below the offers are redeem steps, 
 
 Checkout reserves your keys for 10 minutes. Pay, and they appear at once. Decline, and they go back on sale. Signed-in buyers can find past orders and keys in their order history.
 
+### Wishlist, likes and dislikes
+
+Signed-in buyers can save products to a wishlist and like or dislike them, one vote per product. Everyone sees the totals and the percentage liked, never who voted.
+
 ### A homepage run by the server
 
 The server decides which blocks appear and in what order: banner, genres, best sellers and deals. Each block loads from its own endpoint, so one failing block does not break the page.
@@ -167,6 +171,7 @@ The setup uses free plans: Vercel for the frontend, Render for the API and Aiven
 - **Payment is simulated:** the buyer picks success or decline.
 - **Purchase limits are per account only** (10 keys an order, 20 a day), so someone with many accounts can still empty the shop.
 - **Visitors can share an IP address** behind the hosting proxies, so limits by address can affect other people. Someone who knows an email can block its sign-in for a minute, and if all visitors share one address, a flood of requests could block sign-in and sign-up for everyone.
+- **Vote totals can be inflated** by creating many accounts, because emails are not verified.
 - **The cart is kept in the browser,** so it does not follow you to another device.
 - **The free hosting sleeps** when idle, so the first load can take about a minute.
-- No password reset, email, reviews, seller dashboard or admin panel.
+- No password reset, email, written reviews, seller dashboard or admin panel.
