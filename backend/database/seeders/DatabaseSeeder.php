@@ -41,9 +41,9 @@ class DatabaseSeeder extends Seeder
     private function games(): array
     {
         return array_map(function (array $row) {
-            [$name, $platform, $region, $genre, $description] = $row;
+            [$name, $platform, $region, $genre, $description, $developer] = $row;
 
-            return ['category' => 'Game'] + compact('name', 'platform', 'region', 'genre', 'description');
+            return ['category' => 'Game'] + compact('name', 'platform', 'region', 'genre', 'description', 'developer');
         }, require __DIR__.'/games.php');
     }
 

@@ -18,7 +18,7 @@ export type ProductList = {
 }
 
 export type Filters = {
-  data: { categories: string[]; platforms: string[]; regions: string[]; genres: string[]; sellers: string[] }
+  data: { categories: string[]; platforms: string[]; regions: string[]; genres: string[]; sellers: string[]; developers: string[] }
 }
 
 export type Suggestions = {
@@ -35,6 +35,7 @@ export type Offer = {
 
 export type ProductDetails = {
   data: Pick<Product, 'name' | 'slug' | 'category' | 'platform' | 'region' | 'genre' | 'cover_image'> & {
+    developer: string | null
     description: string
     offers: Offer[]
   }

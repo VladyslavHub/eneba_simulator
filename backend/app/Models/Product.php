@@ -14,7 +14,7 @@ class Product extends Model
         return $this->hasMany(Offer::class);
     }
 
-    /** Names that contain the term, or have a word close to it (typos). Best match first. */
+    /** Names or developers that contain the term, or have a word close to it (typos). Best match first. */
     public function scopeSearch(Builder $query, string $term): void
     {
         // How alike a word must be for <% to match. The default, 0.6, misses typos like "odisey".
@@ -23,12 +23,15 @@ class Product extends Model
         // % and _ are wildcards in LIKE, so a typed one must be escaped to mean itself.
         $like = '%'.addcslashes($term, '%_\\').'%';
 
-        // Both ILIKE and <% can use the trigram index on the name.
+        // Both ILIKE and <% can use the trigram indexes.
         $query->where(fn (Builder $q) => $q
             ->where('name', 'ilike', $like)
-            ->orWhereRaw('? <% name', [$term]))
+            ->orWhereRaw('? <% name', [$term])
+            ->orWhere('developer', 'ilike', $like)
+            // Stricter than for names: a weak match would pull in all of a developer's games.
+            ->orWhereRaw('(? <% developer AND word_similarity(?, developer) > 0.5)', [$term, $term]))
             // The closest word wins; between equals, the name with less extra text.
-            ->orderByRaw('word_similarity(?, name) DESC, similarity(?, name) DESC', [$term, $term]);
+            ->orderByRaw('GREATEST(word_similarity(?, name), word_similarity(?, developer)) DESC, similarity(?, name) DESC', [$term, $term, $term]);
     }
 
     /** The fields of a product card. Needs the price from withBestPrice(). */

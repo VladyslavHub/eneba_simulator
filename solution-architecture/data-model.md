@@ -24,6 +24,7 @@ erDiagram
         string region
         string category "game, gift card, software or subscription"
         string genre "games only"
+        string developer "games only"
         string cover_image
         string description
     }
