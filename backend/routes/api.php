@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\HomepageController;
+use App\Http\Controllers\MyProductController;
 use App\Http\Controllers\OfferController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
@@ -32,6 +33,11 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:lo
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
+
+    Route::get('/wishlist', [MyProductController::class, 'wishlist']);
+    Route::get('/products/{slug}/me', [MyProductController::class, 'show'])->where('slug', '[a-z0-9-]+');
+    Route::post('/products/{slug}/wishlist', [MyProductController::class, 'setWishlisted'])->where('slug', '[a-z0-9-]+')->middleware('throttle:60,1');
+    Route::post('/products/{slug}/vote', [MyProductController::class, 'setVote'])->where('slug', '[a-z0-9-]+')->middleware('throttle:60,1');
 
     Route::get('/orders', [OrderController::class, 'index']);
     Route::post('/orders', [OrderController::class, 'store'])->middleware('throttle:orders');

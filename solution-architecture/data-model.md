@@ -11,6 +11,10 @@ erDiagram
     ORDER ||--|{ ORDER_ITEM : contains
     OFFER ||--o{ ORDER_ITEM : "is bought as"
     ORDER_ITEM |o--o{ DIGITAL_KEY : delivers
+    USER ||--o{ WISHLIST_ITEM : saves
+    PRODUCT ||--o{ WISHLIST_ITEM : "is saved as"
+    USER ||--o{ PRODUCT_VOTE : casts
+    PRODUCT ||--o{ PRODUCT_VOTE : receives
 
     USER {
         string name
@@ -49,6 +53,9 @@ erDiagram
         int quantity
         int price_cents "price when bought"
     }
+    PRODUCT_VOTE {
+        boolean is_like "false means dislike"
+    }
     HOMEPAGE_BLOCK {
         string type "banner, genres, best_sellers or deals"
         string title
@@ -59,6 +66,7 @@ erDiagram
 
 - **An offer connects a product and a seller.** This is what lets a buyer compare several sellers on one product page.
 - **A key points to the order item** that reserved or bought it. A free key points to none, and the database enforces this.
+- **A user has at most one wishlist entry and one vote per product.** Unique constraints enforce this, even for parallel requests.
 - **Stock is the number of free keys**, so there is no separate counter that could become wrong.
 - **An order item keeps the price paid**, so later price changes do not alter old orders.
 - **A reservation expires by time.** A reserved key whose `reserved_until` has passed counts as free.

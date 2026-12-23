@@ -38,5 +38,7 @@ export type ProductDetails = {
     developer: string | null
     description: string
     offers: Offer[]
+    likes: number
+    dislikes: number
   }
 }
