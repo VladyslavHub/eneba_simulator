@@ -18,9 +18,11 @@ Diagrams are in [solution-architecture](../solution-architecture/README.md).
 | Homepage | Several blocks, each with content from its own backend service or database, nothing hardcoded in the frontend | One endpoint lists the blocks in order, and each block has its own endpoint and service class | Built |
 | Search | Search from anywhere, coping with typos and partial names where possible | PostgreSQL `pg_trgm` | Built |
 | Product page | Product details and offers from several sellers | One product has many offers | Built |
+| Similar products, recently viewed, redeem steps | Not required, small additions | Similar products share the type and genre and are in stock. Recently viewed is kept in the browser. Redeem steps are fixed text per platform | Built |
+| Gift cards, software, subscriptions | Not required, added to resemble eneba.com | A product type on each product, with a store filter. All are delivered as codes, so checkout is unchanged. Top-ups, mobile recharge, eSIM and accounts are left out: each needs a different delivery | Built |
 | Checkout | Cart, payment, receive the digital key | Keys are reserved with row locking so none is sold twice | Built |
 | Authentication | Sign up, sign in, checkout and order history only for signed-in users | Laravel Sanctum | Built |
-| Eneba styling | Colors, typography, spacing and components follow eneba.com on every screen | Tailwind CSS with shared design values, own name "Keyhaven" and no Eneba logo or artwork | Built |
+| Eneba styling | Colors, typography, spacing and components follow eneba.com on every screen | Tailwind CSS with shared design values, own name "Keynest" and no Eneba logo or artwork | Built |
 
 ## Technical choices
 
@@ -57,16 +59,16 @@ The database tables and seed data behind these features are built (`php artisan 
 | Cart | Kept in the browser (localStorage) | Visitors can fill it before signing in and no cart tables or endpoints are needed. It does not follow the user to another device. Prices and stock still come from the database at checkout |
 | Sign-in | Sanctum cookie sessions, with a Vercel rewrite so the frontend and API share one domain | Scripts on the page cannot read the cookie. Needs CSRF protection (proof that a request came from our own page) and more configuration than a token |
 | Reservation | A key is held for 10 minutes. No background job: an expired reservation counts as free at the next purchase | Works on sleeping free hosting. Expired rows keep the "reserved" status until reused |
-| Catalog data | About 50 invented games with generated placeholder covers, 1 to 4 sellers each | No publisher artwork, but it looks less like eneba.com |
+| Catalog data | About 50 invented games and 12 gift cards, software and subscriptions, with generated placeholder covers, 1 to 4 sellers each | No publisher artwork, but it looks less like eneba.com |
 | Tests | Backend tests for checkout (including no double selling) and search, a few basic ones elsewhere, no frontend tests | The frontend is checked by hand |
 
 ## Behaviour
 
 - **Search:** a box in the header shows up to 5 suggestions while typing, and Enter opens the store with all matches, best match first. It searches product names only. A name matches if it contains the text or has a word at least 0.3 alike (`pg_trgm` word similarity).
-- **Store:** filters for platform, region, genre and price range. Sorting by price (up or down), name or popularity. Numbered pages of 20 products. The price shown is the cheapest offer in stock, and a price filter hides products that are out of stock.
+- **Store:** filters for type, platform, region, genre, seller and price range. With a seller chosen, the store lists what that seller offers, at that seller's price. Sorting by price (up or down), name or popularity. Numbered pages of 20 products. The price shown is the cheapest offer in stock, and a price filter hides products that are out of stock.
 - **Sign-up and sign-in:** name, email and a password of at least 8 characters. Sign-in attempts are limited per minute: 5 per email and IP address, 20 per email, 60 per IP address. Behind the hosting proxies many visitors can share an address, so there someone who knows an email may still block its sign-in for a minute.
 - **Checkout:** at most 10 keys in one order (5 per offer), and at most 20 paid keys per account in 24 hours, because payment is simulated and one account could otherwise empty the shop. Creating and paying orders are each limited to 10 per minute per account. All lines are reserved or none. A new checkout releases the buyer's earlier pending order. An expired order stays "pending" but cannot be paid.
-- **Homepage:** three blocks. A banner from the database, best sellers counted from paid orders (with seeded orders to start), and deals (offers in stock with a higher old price stored, biggest discount first). Each product block shows up to 8 products. A block that fails to load shows its own retry button, and the frontend skips block types it does not know.
+- **Homepage:** four blocks. A banner from the database, genre shortcuts into the store, best sellers counted from paid orders (with seeded orders to start), and deals (offers in stock with a higher old price stored, biggest discount first). Each product block shows up to 8 products. A block that fails to load shows its own retry button, and the frontend skips block types it does not know.
 
 ## Build order
 

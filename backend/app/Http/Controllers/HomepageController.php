@@ -6,6 +6,7 @@ use App\Models\HomepageBlock;
 use App\Services\Homepage\BannerService;
 use App\Services\Homepage\BestSellersService;
 use App\Services\Homepage\DealsService;
+use App\Services\Homepage\GenresService;
 use Illuminate\Http\JsonResponse;
 
 class HomepageController extends Controller
@@ -29,5 +30,10 @@ class HomepageController extends Controller
     public function deals(DealsService $service): JsonResponse
     {
         return response()->json(['data' => $service->products()]);
+    }
+
+    public function genres(GenresService $service): JsonResponse
+    {
+        return response()->json(['data' => $service->genres()]);
     }
 }

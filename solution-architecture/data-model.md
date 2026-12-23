@@ -22,7 +22,8 @@ erDiagram
         string slug UK "used in the page address"
         string platform
         string region
-        string genre
+        string category "game, gift card, software or subscription"
+        string genre "games only"
         string cover_image
         string description
     }
@@ -48,7 +49,7 @@ erDiagram
         int price_cents "price when bought"
     }
     HOMEPAGE_BLOCK {
-        string type "banner, best_sellers or deals"
+        string type "banner, genres, best_sellers or deals"
         string title
         int position
         string banner_content "banner only"

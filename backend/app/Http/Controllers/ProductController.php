@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Offer;
 use App\Models\Product;
+use App\Models\Seller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -20,9 +21,11 @@ class ProductController extends Controller
     {
         $filters = $request->validate([
             'search' => self::TEXT,
+            'category' => self::TEXT,
             'platform' => self::TEXT,
             'region' => self::TEXT,
             'genre' => self::TEXT,
+            'seller' => self::TEXT,
             'min_price' => self::PRICE,
             'max_price' => self::PRICE,
             'sort' => ['nullable', Rule::in(['price_asc', 'price_desc', 'name', 'popularity'])],
@@ -32,7 +35,12 @@ class ProductController extends Controller
         // Without a sort, a search shows the best match first and the plain store the most popular.
         $sort = $filters['sort'] ?? ($search === null ? 'popularity' : null);
 
-        $query = Product::query()->withBestPrice();
+        $seller = $filters['seller'] ?? null;
+        // With a seller chosen, cards show that seller's price, not the cheapest one.
+        $query = Product::query()->withBestPrice(seller: $seller);
+        if ($seller !== null) {
+            $query->whereRelation('offers.seller', 'name', $seller);
+        }
 
         if ($search !== null) {
             // Search adds its own ordering, so drop it when another sort was asked for.
@@ -42,7 +50,7 @@ class ProductController extends Controller
             }
         }
 
-        foreach (['platform', 'region', 'genre'] as $column) {
+        foreach (['category', 'platform', 'region', 'genre'] as $column) {
             if (isset($filters[$column])) {
                 $query->where($column, $filters[$column]);
             }
@@ -77,12 +85,14 @@ class ProductController extends Controller
 
     public function filters(): JsonResponse
     {
-        $values = fn (string $column) => Product::query()->distinct()->orderBy($column)->pluck($column);
+        $values = fn (string $column) => Product::query()->whereNotNull($column)->distinct()->orderBy($column)->pluck($column);
 
         return response()->json(['data' => [
+            'categories' => $values('category'),
             'platforms' => $values('platform'),
             'regions' => $values('region'),
             'genres' => $values('genre'),
+            'sellers' => Seller::orderBy('name')->pluck('name'),
         ]]);
     }
 
@@ -102,6 +112,26 @@ class ProductController extends Controller
         ]);
     }
 
+    /** Other products of the same category and genre that can be bought, most popular first. */
+    public function similar(string $slug): JsonResponse
+    {
+        $product = Product::where('slug', $slug)->firstOrFail();
+
+        $similar = Product::query()
+            ->withBestPrice()
+            ->orderByPopularity()
+            ->where('category', $product->category)
+            // For a product without a genre this means "also without one".
+            ->where('genre', $product->genre)
+            ->where('products.id', '!=', $product->id)
+            ->whereNotNull('best.price_cents')
+            ->orderBy('name')
+            ->limit(4)
+            ->get();
+
+        return response()->json(['data' => $similar->map->toCard()]);
+    }
+
     public function show(string $slug): JsonResponse
     {
         $product = Product::where('slug', $slug)->firstOrFail();
@@ -115,7 +145,7 @@ class ProductController extends Controller
             ->get();
 
         return response()->json(['data' => [
-            ...$product->only('name', 'slug', 'platform', 'region', 'genre', 'description', 'cover_image'),
+            ...$product->only('name', 'slug', 'category', 'platform', 'region', 'genre', 'description', 'cover_image'),
             'offers' => $offers->map(fn (Offer $offer) => [
                 ...$offer->only('id', 'price_cents', 'old_price_cents', 'stock'),
                 'seller' => $offer->seller->only('name', 'rating'),

@@ -68,6 +68,29 @@ class HomepageTest extends TestCase
             ->assertJsonPath('data.1.name', 'Small discount');
     }
 
+    public function test_genres_are_listed_once_each_in_name_order(): void
+    {
+        $this->offer('One', 500);
+        $this->offer('Two', 500);
+        Product::where('name', 'Two')->update(['genre' => 'Action']);
+        $this->offer('Three', 500);
+
+        $this->getJson('/api/homepage/genres')->assertOk()->assertExactJson(['data' => ['Action', 'RPG']]);
+    }
+
+    public function test_similar_games_share_the_genre_and_are_in_stock(): void
+    {
+        $this->offer('Viewed', 500);
+        $this->offer('Same genre', 500);
+        $this->offer('Sold out', 500, keys: 0);
+        $this->offer('Other genre', 500)->product->forceFill(['genre' => 'Action'])->save();
+
+        $this->getJson('/api/products/viewed/similar')->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Same genre');
+        $this->getJson('/api/products/missing/similar')->assertNotFound();
+    }
+
     private function offer(string $name, int $price, ?int $oldPrice = null, int $keys = 1): Offer
     {
         $product = Product::forceCreate([

@@ -14,6 +14,7 @@ Route::get('/homepage', [HomepageController::class, 'index']);
 Route::get('/homepage/banner', [HomepageController::class, 'banner']);
 Route::get('/homepage/best-sellers', [HomepageController::class, 'bestSellers']);
 Route::get('/homepage/deals', [HomepageController::class, 'deals']);
+Route::get('/homepage/genres', [HomepageController::class, 'genres']);
 
 Route::get('/products', [ProductController::class, 'index']);
 // Outside /products so that no product slug can collide with them.
@@ -21,6 +22,7 @@ Route::get('/filters', [ProductController::class, 'filters']);
 Route::get('/suggestions', [ProductController::class, 'suggestions']);
 // Anything that is not a slug is a 404 before it reaches the database.
 Route::get('/products/{slug}', [ProductController::class, 'show'])->where('slug', '[a-z0-9-]+');
+Route::get('/products/{slug}/similar', [ProductController::class, 'similar'])->where('slug', '[a-z0-9-]+');
 
 Route::get('/offers', [OfferController::class, 'index']);
 

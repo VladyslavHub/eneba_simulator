@@ -22,7 +22,7 @@ export default function Layout() {
       <header className="bg-bar">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4">
           <Link to="/" className="text-2xl font-extrabold tracking-tight">
-            Key<span className="text-accent">haven</span>
+            Key<span className="text-accent">nest</span>
           </Link>
           <nav className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1 sm:order-last">
             <Link to="/store" className="font-semibold hover:text-accent">
@@ -40,7 +40,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="bg-bar px-4 py-6 text-center text-sm text-muted">
-        Keyhaven is a demo shop: the games are invented and payment is simulated.
+        Keynest is a demo shop: the products are invented and payment is simulated.
       </footer>
     </div>
   )

@@ -28,7 +28,7 @@ USER www-data
 ENV FRANKENPHP_CONFIG="num_threads 8"
 
 # Runs on every start, because the environment variables do not exist while the image is built.
-# db:seed fills an empty database and does nothing once products exist.
+# db:seed fills an empty database and only adds what a seeded one is still missing.
 # SERVER_NAME=":port" makes the server speak plain HTTP, as Render handles HTTPS itself.
 CMD php artisan config:cache \
     && php artisan route:cache \

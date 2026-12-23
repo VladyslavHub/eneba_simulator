@@ -2,9 +2,10 @@
 export type Product = {
   name: string
   slug: string
+  category: string
   platform: string
   region: string
-  genre: string
+  genre: string | null
   cover_image: string
   price_cents: number | null
   old_price_cents: number | null
@@ -17,7 +18,7 @@ export type ProductList = {
 }
 
 export type Filters = {
-  data: { platforms: string[]; regions: string[]; genres: string[] }
+  data: { categories: string[]; platforms: string[]; regions: string[]; genres: string[]; sellers: string[] }
 }
 
 export type Suggestions = {
@@ -33,7 +34,7 @@ export type Offer = {
 }
 
 export type ProductDetails = {
-  data: Pick<Product, 'name' | 'slug' | 'platform' | 'region' | 'genre' | 'cover_image'> & {
+  data: Pick<Product, 'name' | 'slug' | 'category' | 'platform' | 'region' | 'genre' | 'cover_image'> & {
     description: string
     offers: Offer[]
   }

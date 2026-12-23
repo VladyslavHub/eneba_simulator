@@ -56,6 +56,34 @@ class ProductApiTest extends TestCase
         $this->getJson('/api/suggestions')->assertOk()->assertExactJson(['data' => []]);
     }
 
+    public function test_seller_filter_lists_that_sellers_products_at_their_price(): void
+    {
+        $product = $this->product('Shared', price: 500);
+        $this->product('Elsewhere', price: 300);
+        $seller = Seller::forceCreate(['name' => 'Dear Keys', 'rating' => 4]);
+        $offer = $product->offers()->forceCreate(['seller_id' => $seller->id, 'price_cents' => 900]);
+        $offer->digitalKeys()->forceCreate(['code' => 'DEAR-1']);
+
+        $this->getJson('/api/products?seller=Dear+Keys')->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Shared')
+            ->assertJsonPath('data.0.price_cents', 900);
+        $this->getJson('/api/products?seller=Nobody')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_category_filter_and_products_without_a_genre(): void
+    {
+        $this->product('A game');
+        $this->product('A card')->forceFill(['category' => 'Gift card', 'genre' => null])->save();
+        $this->product('Another card')->forceFill(['category' => 'Gift card', 'genre' => null])->save();
+
+        $this->assertNames(['A card', 'Another card'], ['category' => 'Gift card', 'sort' => 'name']);
+        $this->getJson('/api/filters')->assertJsonPath('data.genres', ['RPG']);
+        $this->getJson('/api/products/a-card/similar')->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Another card');
+    }
+
     public function test_a_product_named_like_an_endpoint_is_still_reachable(): void
     {
         $this->product('Filters');
@@ -101,9 +129,11 @@ class ProductApiTest extends TestCase
         $this->assertNames(['B'], ['platform' => 'Steam', 'min_price' => 101]);
 
         $this->getJson('/api/filters')->assertExactJson(['data' => [
+            'categories' => ['Game'],
             'platforms' => ['Steam', 'Xbox'],
             'regions' => ['Europe', 'Global'],
             'genres' => ['Racing', 'RPG'],
+            'sellers' => Seller::orderBy('name')->pluck('name')->all(),
         ]]);
     }
 
