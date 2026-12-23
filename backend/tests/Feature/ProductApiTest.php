@@ -56,6 +56,21 @@ class ProductApiTest extends TestCase
         $this->getJson('/api/suggestions')->assertOk()->assertExactJson(['data' => []]);
     }
 
+    public function test_seller_filter_lists_that_sellers_products_at_their_price(): void
+    {
+        $product = $this->product('Shared', price: 500);
+        $this->product('Elsewhere', price: 300);
+        $seller = Seller::forceCreate(['name' => 'Dear Keys', 'rating' => 4]);
+        $offer = $product->offers()->forceCreate(['seller_id' => $seller->id, 'price_cents' => 900]);
+        $offer->digitalKeys()->forceCreate(['code' => 'DEAR-1']);
+
+        $this->getJson('/api/products?seller=Dear+Keys')->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Shared')
+            ->assertJsonPath('data.0.price_cents', 900);
+        $this->getJson('/api/products?seller=Nobody')->assertOk()->assertJsonCount(0, 'data');
+    }
+
     public function test_a_product_named_like_an_endpoint_is_still_reachable(): void
     {
         $this->product('Filters');
@@ -104,6 +119,7 @@ class ProductApiTest extends TestCase
             'platforms' => ['Steam', 'Xbox'],
             'regions' => ['Europe', 'Global'],
             'genres' => ['Racing', 'RPG'],
+            'sellers' => Seller::orderBy('name')->pluck('name')->all(),
         ]]);
     }
 

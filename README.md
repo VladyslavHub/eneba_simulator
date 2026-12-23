@@ -5,7 +5,7 @@ A digital game key marketplace in the style of eneba.com, built for the Eneba in
 ## Features
 
 - **Homepage:** a banner, genre shortcuts, best sellers and deals. The server decides which blocks appear and in what order.
-- **Store:** filters (platform, region, genre, price), sorting and pages, all kept in the address.
+- **Store:** filters (platform, region, genre, seller, price), sorting and pages, all kept in the address.
 - **Search:** suggestions while typing, coping with typos and partial names.
 - **Product page:** one game, offers from several sellers with their stock, redeem steps, similar and recently viewed games.
 - **Checkout:** a cart, a 10-minute key reservation, simulated payment and the digital keys.

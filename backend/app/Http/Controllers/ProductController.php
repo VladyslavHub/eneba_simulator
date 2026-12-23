@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Offer;
 use App\Models\Product;
+use App\Models\Seller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -23,6 +24,7 @@ class ProductController extends Controller
             'platform' => self::TEXT,
             'region' => self::TEXT,
             'genre' => self::TEXT,
+            'seller' => self::TEXT,
             'min_price' => self::PRICE,
             'max_price' => self::PRICE,
             'sort' => ['nullable', Rule::in(['price_asc', 'price_desc', 'name', 'popularity'])],
@@ -32,7 +34,12 @@ class ProductController extends Controller
         // Without a sort, a search shows the best match first and the plain store the most popular.
         $sort = $filters['sort'] ?? ($search === null ? 'popularity' : null);
 
-        $query = Product::query()->withBestPrice();
+        $seller = $filters['seller'] ?? null;
+        // With a seller chosen, cards show that seller's price, not the cheapest one.
+        $query = Product::query()->withBestPrice(seller: $seller);
+        if ($seller !== null) {
+            $query->whereRelation('offers.seller', 'name', $seller);
+        }
 
         if ($search !== null) {
             // Search adds its own ordering, so drop it when another sort was asked for.
@@ -83,6 +90,7 @@ class ProductController extends Controller
             'platforms' => $values('platform'),
             'regions' => $values('region'),
             'genres' => $values('genre'),
+            'sellers' => Seller::orderBy('name')->pluck('name'),
         ]]);
     }
 

@@ -42,15 +42,16 @@ class Product extends Model
 
     /**
      * Adds price_cents and old_price_cents of the cheapest offer in stock, both null if there is none.
-     * With $dealsOnly, only offers with an old price count.
+     * With $dealsOnly, only offers with an old price count. With $seller, only that seller's offers.
      */
-    public function scopeWithBestPrice(Builder $query, bool $dealsOnly = false): void
+    public function scopeWithBestPrice(Builder $query, bool $dealsOnly = false, ?string $seller = null): void
     {
         // DISTINCT ON keeps the first row for each product, here the cheapest.
         $best = Offer::query()
             ->selectRaw('DISTINCT ON (product_id) product_id, price_cents, old_price_cents')
             ->whereHas('digitalKeys', fn (Builder $q) => $q->available())
             ->when($dealsOnly, fn (Builder $q) => $q->whereNotNull('old_price_cents'))
+            ->when($seller !== null, fn (Builder $q) => $q->whereRelation('seller', 'name', $seller))
             ->orderBy('product_id')
             ->orderBy('price_cents')
             ->orderBy('id');
