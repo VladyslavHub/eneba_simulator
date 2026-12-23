@@ -9,6 +9,7 @@ use App\Models\Seller;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,19 +21,39 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        if (Product::exists()) {
-            return;
-        }
-
         // A fixed seed gives the same "random" catalog every time (key codes excepted).
         mt_srand(2026);
 
         // All or nothing: a half-seeded database would be skipped on the next run.
         DB::transaction(function () {
-            $offers = $this->seedCatalog($this->seedSellers());
-            $this->seedPaidOrders($offers);
-            $this->seedHomepageBlocks();
+            if (! Product::exists()) {
+                $offers = $this->seedCatalog($this->seedSellers(), $this->games());
+                $this->seedPaidOrders($offers);
+                $this->seedHomepageBlocks();
+            }
+            // Checked separately, so a database seeded before these existed gets them too.
+            if (! Product::where('category', '!=', 'Game')->exists()) {
+                $this->seedCatalog(Seller::orderBy('id')->get(), $this->extras());
+            }
         });
+    }
+
+    private function games(): array
+    {
+        return array_map(function (array $row) {
+            [$name, $platform, $region, $genre, $description] = $row;
+
+            return ['category' => 'Game'] + compact('name', 'platform', 'region', 'genre', 'description');
+        }, require __DIR__.'/games.php');
+    }
+
+    private function extras(): array
+    {
+        return array_map(function (array $row) {
+            [$category, $name, $platform, $region, $description, $price] = $row;
+
+            return compact('category', 'name', 'platform', 'region', 'description', 'price');
+        }, require __DIR__.'/extras.php');
     }
 
     private function seedSellers(): Collection
@@ -48,17 +69,19 @@ class DatabaseSeeder extends Seeder
         ]))->values();
     }
 
-    /** Creates each game with 1 to 4 offers and their unsold keys. */
-    private function seedCatalog(Collection $sellers): Collection
+    /** Creates each product with 1 to 4 offers and their unsold keys. */
+    private function seedCatalog(Collection $sellers, array $products): Collection
     {
         $offers = collect();
 
-        foreach (require __DIR__.'/games.php' as [$name, $platform, $region, $genre, $description]) {
-            $slug = Str::slug($name);
-            $product = Product::create(compact('name', 'slug', 'platform', 'region', 'genre', 'description') + [
+        foreach ($products as $row) {
+            $slug = Str::slug($row['name']);
+            $product = Product::create(Arr::except($row, 'price') + [
+                'slug' => $slug,
                 'cover_image' => "/covers/{$slug}.svg",
             ]);
-            $basePrice = mt_rand(5, 60) * 100 - 1;
+            // Games get a made-up price; the other products bring their own.
+            $basePrice = $row['price'] ?? mt_rand(5, 60) * 100 - 1;
             $firstSeller = mt_rand(0, $sellers->count() - 1);
             $offerCount = mt_rand(1, 4);
 

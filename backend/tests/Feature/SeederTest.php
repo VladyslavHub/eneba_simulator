@@ -18,7 +18,7 @@ class SeederTest extends TestCase
     {
         $this->seed();
 
-        $this->assertSame(50, Product::count());
+        $this->assertSame(62, Product::count());
         $this->assertSame(0, Product::doesntHave('offers')->count());
         $this->assertTrue(Offer::whereNotNull('old_price_cents')->exists());
         $this->assertTrue(Offer::whereDoesntHave('digitalKeys', fn ($keys) => $keys->where('status', 'free'))->exists());
@@ -29,6 +29,20 @@ class SeederTest extends TestCase
         foreach (Product::pluck('cover_image') as $cover) {
             $this->assertFileExists(base_path("../frontend/public{$cover}"));
         }
+    }
+
+    public function test_a_database_with_only_games_gets_the_other_products(): void
+    {
+        $this->seed();
+        $extras = Product::where('category', '!=', 'Game')->pluck('id');
+        $offers = Offer::whereIn('product_id', $extras)->pluck('id');
+        DigitalKey::whereIn('offer_id', $offers)->delete();
+        Offer::whereIn('id', $offers)->delete();
+        Product::whereIn('id', $extras)->delete();
+
+        $this->seed();
+
+        $this->assertSame(62, Product::count());
     }
 
     public function test_seeding_twice_does_not_duplicate(): void

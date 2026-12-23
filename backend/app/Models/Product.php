@@ -35,7 +35,7 @@ class Product extends Model
     public function toCard(): array
     {
         return [
-            ...$this->only('name', 'slug', 'platform', 'region', 'genre', 'cover_image', 'price_cents', 'old_price_cents'),
+            ...$this->only('name', 'slug', 'category', 'platform', 'region', 'genre', 'cover_image', 'price_cents', 'old_price_cents'),
             'in_stock' => $this->price_cents !== null,
         ];
     }

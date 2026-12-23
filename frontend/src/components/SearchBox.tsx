@@ -63,12 +63,12 @@ export default function SearchBox({ urlText }: { urlText: string }) {
       <input
         type="search"
         role="combobox"
-        aria-label="Search games"
+        aria-label="Search products"
         aria-expanded={expanded}
         aria-controls="search-suggestions"
         aria-autocomplete="list"
         aria-activedescendant={expanded && active >= 0 ? `suggestion-${active}` : undefined}
-        placeholder="Search for games"
+        placeholder="Search for games and more"
         maxLength={100}
         value={text}
         onChange={(event) => {

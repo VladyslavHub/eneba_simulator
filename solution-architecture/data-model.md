@@ -22,7 +22,8 @@ erDiagram
         string slug UK "used in the page address"
         string platform
         string region
-        string genre
+        string category "game, gift card, software or subscription"
+        string genre "games only"
         string cover_image
         string description
     }

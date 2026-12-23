@@ -15,6 +15,7 @@ export default function StoreFilters({ params, onChange }: Props) {
   })
 
   const selects = [
+    { name: 'category', label: 'Type', options: filters.data?.data.categories ?? [] },
     { name: 'platform', label: 'Platform', options: filters.data?.data.platforms ?? [] },
     { name: 'region', label: 'Region', options: filters.data?.data.regions ?? [] },
     { name: 'genre', label: 'Genre', options: filters.data?.data.genres ?? [] },
