@@ -76,8 +76,14 @@ class ProductApiTest extends TestCase
         $this->offer($this->product('Discounted', price: null), 500, ['free'], oldPrice: 1000);
         $this->offer($this->product('Sold out deal', price: null), 500, ['sold'], oldPrice: 1000);
         $this->product('Full price');
+        // A cheaper full-price offer must not replace the deal price.
+        $this->offer(Product::where('name', 'Discounted')->sole(), 400, ['free']);
 
-        $this->getJson('/api/products?deals=1')->assertOk()->assertJsonPath('data.*.name', ['Discounted']);
+        $this->getJson('/api/products?deals=1')->assertOk()
+            ->assertJsonPath('data.*.name', ['Discounted'])
+            ->assertJsonPath('data.0.price_cents', 500);
+        $seller = Product::where('name', 'Sold out deal')->sole()->offers()->sole()->seller->name;
+        $this->getJson('/api/products?deals=1&seller='.urlencode($seller))->assertOk()->assertJsonCount(0, 'data');
         $this->getJson('/api/products?deals=0')->assertOk()->assertJsonCount(3, 'data');
         $this->getJson('/api/products?deals=abc')->assertStatus(422);
     }

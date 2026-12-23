@@ -61,7 +61,8 @@ export default function Layout() {
                 </Link>
               </li>
             ))}
-            <li>
+            {/* First on phones, where the end of the row is off screen. */}
+            <li className="order-first sm:order-none">
               <Link to="/store?deals=1" className="btn-sale block px-5 py-1">
                 Winter Sale
               </Link>

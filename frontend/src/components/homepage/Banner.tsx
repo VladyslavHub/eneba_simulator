@@ -24,9 +24,11 @@ export default function Banner({ title }: { title: string }) {
       {banner.isPending && <Loading />}
       {banner.isError && <ErrorMessage onRetry={() => banner.refetch()} />}
       {banner.data && <p className="mt-3 max-w-xl text-lg text-muted">{banner.data.data.text}</p>}
-      <Link to="/store?deals=1" className="btn-sale mt-5 inline-block px-6 py-3 text-lg">
-        Shop the sale{discount > 0 && `: up to ${discount}% off`}
-      </Link>
+      {discount > 0 && (
+        <Link to="/store?deals=1" className="btn-sale mt-5 inline-block px-4 py-3 sm:px-6 sm:text-lg">
+          Shop the sale: up to {discount}% off
+        </Link>
+      )}
     </section>
   )
 }
