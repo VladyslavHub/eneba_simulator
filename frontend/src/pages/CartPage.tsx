@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router'
 import { ApiError, apiGet, apiPost, errorText } from '../api/client'
-import type { CartOffer, Order } from '../api/shop'
+import { type CartOffer, isExpired, type Order } from '../api/shop'
 import { useUser } from '../auth'
 import { type CartLine, MAX_QUANTITY, setQuantity, useCart } from '../cart'
 import { ErrorMessage, Loading } from '../components/Status.tsx'
@@ -20,6 +20,14 @@ export default function CartPage() {
     enabled: ids !== '',
     placeholderData: keepPreviousData, // no flash of "Loading" when a line is removed
   })
+
+  const orders = useQuery({
+    queryKey: ['orders'],
+    queryFn: ({ signal }) => apiGet<{ data: Order[] }>('/orders', signal),
+    enabled: Boolean(user.data),
+  })
+  // An account has at most one unpaid order. Its keys count as out of stock, also for this buyer.
+  const unpaid = orders.data?.data.find((order) => order.status === 'pending' && !isExpired(order))
 
   // Creating the order reserves the keys; payment happens on the order's page.
   const order = useMutation({
@@ -78,11 +86,17 @@ export default function CartPage() {
                     <p className="text-sm">{formatPrice(offer.price_cents)} each</p>
                     {offer.stock < quantity && (
                       <p className="text-sm font-bold text-accent">
-                        {offer.stock === 0 ? 'Out of stock.' : `Only ${offer.stock} left.`} Your{' '}
-                        <Link to="/orders" className="underline">
-                          unpaid order
-                        </Link>{' '}
-                        may be holding keys: checking out again releases them.
+                        {offer.stock === 0 ? 'Out of stock.' : `Only ${offer.stock} left.`}
+                        {unpaid?.items.some((item) => item.offer_id === offer_id) && (
+                          <>
+                            {' '}
+                            Your{' '}
+                            <Link to={`/orders/${unpaid.id}`} className="underline">
+                              unpaid order
+                            </Link>{' '}
+                            is holding keys: checking out again releases them.
+                          </>
+                        )}
                       </p>
                     )}
                   </div>
