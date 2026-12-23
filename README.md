@@ -1,58 +1,166 @@
-# Keynest
+<h1 align="center">Keynest</h1>
 
-A marketplace for digital keys (games, gift cards, software and subscriptions) in the style of eneba.com, built for the Eneba intern assignment. It is a demo: the games and sellers are invented, the covers are generated, and no real money is involved.
+<p align="center">
+  <em>Find a game. Compare sellers. Get the key.</em>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/React-TypeScript-401da6?style=flat-square" alt="React and TypeScript">
+  <img src="https://img.shields.io/badge/Laravel-REST%20API-401da6?style=flat-square" alt="Laravel REST API">
+  <img src="https://img.shields.io/badge/PostgreSQL-pg__trgm-401da6?style=flat-square" alt="PostgreSQL with pg_trgm">
+  <img src="https://img.shields.io/badge/Tailwind-CSS-401da6?style=flat-square" alt="Tailwind CSS">
+</p>
+
+<p align="center">
+  <img src="docs/images/homepage.webp" width="880" alt="Keynest homepage: a winter sale banner, genre shortcuts and best sellers">
+</p>
+
+<p align="center">
+  A marketplace for digital keys (games, gift cards, software and subscriptions)<br>
+  in the style of eneba.com, built for the Eneba intern assignment.<br>
+  <sub>It is a demo: the products and sellers are invented, and no real money is involved.</sub>
+</p>
+
+<p align="center">
+  <a href="#features">Features</a> &middot;
+  <a href="#how-it-works">How it works</a> &middot;
+  <a href="#run-locally-macos">Run locally</a> &middot;
+  <a href="#tests-and-checks">Tests</a> &middot;
+  <a href="#known-limits">Known limits</a>
+</p>
+
+---
 
 ## Features
 
-- **Homepage:** a banner, genre shortcuts, best sellers and deals. The server decides which blocks appear and in what order.
-- **Store:** filters (type, platform, region, genre, developer, seller, price), sorting and pages, all kept in the address.
-- **Search:** suggestions while typing, by game or developer name, coping with typos and partial names.
-- **Product page:** one product, offers from several sellers with their stock, redeem steps, similar and recently viewed products.
-- **Checkout:** a cart, a 10-minute key reservation, simulated payment and the digital keys.
-- **Accounts:** sign up, sign in and order history.
+### Search that forgives typos
 
-The scope and the reasons for it are in [spec/spec.md](spec/spec.md).
+<p align="center">
+  <img src="docs/images/search.webp" width="880" alt="Typing "starfal odysey" in the search box suggests Starfall Odyssey and Starfall Odyssey: Embers">
+</p>
 
-## Architecture
+Type "starfal odysey" and still find Starfall Odyssey. Suggestions appear while you type, matched by product or developer name. This is PostgreSQL's `pg_trgm` extension, with no separate search engine.
 
-- `frontend/`: React, TypeScript, Vite, Tailwind CSS and TanStack Query. It calls `/api/...` on its own domain.
-- `backend/`: a Laravel REST API that returns only JSON.
-- Database: PostgreSQL. The `pg_trgm` extension powers the search.
-- Each homepage block has its own endpoint and service class, so one failing block does not break the page.
-- Checkout locks key rows inside a transaction, so a key cannot be sold twice.
+### A store you can filter and share
 
-Diagrams are in [solution-architecture](solution-architecture/README.md).
+<p align="center">
+  <img src="docs/images/store.webp" width="880" alt="Store page filtered to RPG games, with filters on the left and product cards on the right">
+</p>
+
+Filter by type, platform, region, genre, developer, seller and price, then sort. Every choice is kept in the page address, so a filtered list can be bookmarked or sent to someone.
+
+### One product, several sellers
+
+<p align="center">
+  <img src="docs/images/product.webp" width="880" alt="Starfall Odyssey product page comparing offers from three sellers">
+</p>
+
+Compare price, rating and stock on one page. Below the offers are redeem steps, similar products and recently viewed ones.
+
+### Checkout that never sells a key twice
+
+<p align="center">
+  <img src="docs/images/checkout.webp" width="435" alt="Unpaid order with a 10-minute countdown and buttons to simulate a successful or declined payment">
+  <img src="docs/images/keys.webp" width="435" alt="Paid order showing a digital key for each product with a copy button">
+</p>
+
+Checkout reserves your keys for 10 minutes. Pay, and they appear at once. Decline, and they go back on sale. Signed-in buyers can find past orders and keys in their order history.
+
+### A homepage run by the server
+
+The server decides which blocks appear and in what order: banner, genres, best sellers and deals. Each block loads from its own endpoint, so one failing block does not break the page.
+
+### Its own artwork
+
+<p align="center">
+  <img src="frontend/public/covers/starfall-odyssey.svg" width="130" alt="Starfall Odyssey cover">
+  <img src="frontend/public/covers/neon-drift-kings.svg" width="130" alt="Neon Drift Kings cover">
+  <img src="frontend/public/covers/verdant-protocol.svg" width="130" alt="Verdant Protocol cover">
+  <img src="frontend/public/covers/ashen-crown.svg" width="130" alt="Ashen Crown cover">
+  <img src="frontend/public/covers/gravel-and-glory.svg" width="130" alt="Gravel And Glory cover">
+  <img src="frontend/public/covers/pixel-bakery.svg" width="130" alt="Pixel Bakery cover">
+</p>
+
+Each product has its own illustrated cover, so no publisher artwork is used.
+
+## How it works
+
+```mermaid
+flowchart LR
+    browser([Browser]) --> web["React app<br/>TypeScript, Vite, Tailwind CSS,<br/>TanStack Query"]
+    web -->|"calls /api"| api["Laravel REST API<br/>JSON only"]
+    api --> db[("PostgreSQL<br/>with pg_trgm")]
+```
+
+| Question | Answer |
+|---|---|
+| Two buyers want the last key. Who gets it? | Only one. Checkout locks key rows inside a database transaction and skips rows that another checkout has locked. |
+| What if a buyer leaves without paying? | The reservation expires after 10 minutes, and the next checkout treats those keys as free. No background job is needed. |
+| Can a buyer change the price? | No. The browser sends only offer ids and quantities. Prices come from the database. |
+| How does sign-in work? | With Laravel Sanctum cookie sessions, which scripts on the page cannot read. |
+
+More detail: [architecture diagrams](solution-architecture/README.md) and [the scope and the reasons for it](spec/spec.md).
 
 ## Run locally (macOS)
 
-    brew install php composer node postgresql@17
-    brew services run postgresql@17
-    /opt/homebrew/opt/postgresql@17/bin/createdb -h localhost eneba
-    /opt/homebrew/opt/postgresql@17/bin/createdb -h localhost eneba_test
+**1. Install the tools and create the databases**
 
-In `backend/`, run `cp .env.example .env`, set `DB_USERNAME` to your macOS user name, then:
+```bash
+brew install php composer node postgresql@17
+brew services run postgresql@17
+/opt/homebrew/opt/postgresql@17/bin/createdb -h localhost eneba
+/opt/homebrew/opt/postgresql@17/bin/createdb -h localhost eneba_test
+```
 
-    composer install
-    php artisan key:generate
-    php artisan migrate
-    php artisan db:seed
-    php artisan serve
+**2. Start the API**, from `backend/`
 
-In `frontend/`, in a second terminal:
+```bash
+cp .env.example .env
+```
 
-    npm install
-    npm run dev
+Set `DB_USERNAME` in `.env` to your macOS user name, then:
+
+```bash
+composer install
+php artisan key:generate
+php artisan migrate
+php artisan db:seed
+php artisan serve
+```
+
+**3. Start the frontend**, from `frontend/`, in a second terminal
+
+```bash
+npm install
+npm run dev
+```
 
 Open http://localhost:5173.
 
 ## Tests and checks
 
-- Backend, from `backend/`: `php artisan test` (needs the `eneba_test` database) and `vendor/bin/pint --test`
-- Frontend, from `frontend/`: `npm run lint` and `npm run build`. There are no frontend tests; the pages were checked by hand.
+| Where | Command | What it checks |
+|---|---|---|
+| `backend/` | `php artisan test` | API tests, including checkouts that compete for the same key. Needs the `eneba_test` database |
+| `backend/` | `vendor/bin/pint --test` | PHP formatting |
+| `frontend/` | `npm run lint` | Common code mistakes |
+| `frontend/` | `npm run build` | Types, then the production build |
+
+There are no frontend tests; the pages were checked by hand.
+
+## Project structure
+
+| Folder | Contents |
+|---|---|
+| [`frontend/`](frontend) | React app |
+| [`backend/`](backend) | Laravel API, database tables and sample data |
+| [`solution-architecture/`](solution-architecture/README.md) | Diagrams: components, purchase flow, data model and deployment |
+| [`spec/`](spec/spec.md) | Scope, decisions and tradeoffs |
+| [`docs/`](docs/deploy.md) | Deployment guide and README images |
 
 ## Deploy
 
-See [docs/deploy.md](docs/deploy.md).
+The setup uses free plans: Vercel for the frontend, Render for the API and Aiven for the database. Follow [docs/deploy.md](docs/deploy.md).
 
 ## Known limits
 
