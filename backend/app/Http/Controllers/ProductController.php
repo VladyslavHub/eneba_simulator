@@ -27,6 +27,7 @@ class ProductController extends Controller
             'genre' => self::TEXT,
             'seller' => self::TEXT,
             'developer' => self::TEXT,
+            'deals' => ['nullable', 'boolean'],
             'min_price' => self::PRICE,
             'max_price' => self::PRICE,
             'sort' => ['nullable', Rule::in(['price_asc', 'price_desc', 'name', 'popularity'])],
@@ -37,8 +38,12 @@ class ProductController extends Controller
         $sort = $filters['sort'] ?? ($search === null ? 'popularity' : null);
 
         $seller = $filters['seller'] ?? null;
+        $deals = (bool) ($filters['deals'] ?? false);
         // With a seller chosen, cards show that seller's price, not the cheapest one.
-        $query = Product::query()->withBestPrice(seller: $seller);
+        $query = Product::query()->withBestPrice(dealsOnly: $deals, seller: $seller);
+        if ($deals) {
+            $query->whereNotNull('best.price_cents');
+        }
         if ($seller !== null) {
             $query->whereRelation('offers.seller', 'name', $seller);
         }

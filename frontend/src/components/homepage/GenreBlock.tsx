@@ -17,6 +17,11 @@ export default function GenreBlock({ title }: { title: string }) {
       {genres.isPending && <Loading />}
       {genres.isError && <ErrorMessage onRetry={() => genres.refetch()} />}
       <ul className="flex flex-wrap gap-2">
+        <li>
+          <Link to="/store" className="btn">
+            Show all
+          </Link>
+        </li>
         {genres.data?.data.map((genre) => (
           <li key={genre}>
             <Link to={`/store?${new URLSearchParams({ genre })}`} className="btn-outline">

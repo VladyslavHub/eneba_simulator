@@ -32,10 +32,11 @@ export default function StorePage() {
 
   const search = params.get('search')
   const sort = params.get('sort') ?? ''
+  const isSale = params.get('deals') === '1'
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold break-words">{search ? `Results for "${search}"` : 'All products'}</h1>
+      <h1 className="mb-4 text-2xl font-bold break-words">{search ? `Results for "${search}"` : isSale ? 'Winter Sale' : 'All products'}</h1>
       <div className="grid items-start gap-4 md:grid-cols-[15rem_1fr]">
         <aside>
           <button
@@ -129,7 +130,8 @@ export default function StorePage() {
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {data.map((product) => (
             <li key={product.slug} className="grid">
-              <ProductCard product={product} />
+              {/* Not "From": a cheaper full-price offer may exist. */}
+              <ProductCard product={product} priceLabel={isSale ? 'Deal price' : undefined} />
             </li>
           ))}
         </ul>
