@@ -59,7 +59,7 @@ The database tables and seed data behind these features are built (`php artisan 
 | Cart | Kept in the browser (localStorage) | Visitors can fill it before signing in and no cart tables or endpoints are needed. It does not follow the user to another device. Prices and stock still come from the database at checkout |
 | Sign-in | Sanctum cookie sessions, with a Vercel rewrite so the frontend and API share one domain | Scripts on the page cannot read the cookie. Needs CSRF protection (proof that a request came from our own page) and more configuration than a token |
 | Reservation | A key is held for 10 minutes. No background job: an expired reservation counts as free at the next purchase | Works on sleeping free hosting. Expired rows keep the "reserved" status until reused |
-| Catalog data | About 50 invented games and 12 gift cards, software and subscriptions, with generated placeholder covers, 1 to 4 sellers each | No publisher artwork, but it looks less like eneba.com |
+| Catalog data | About 50 invented games and 12 gift cards, software and subscriptions, with generated illustrated covers (one SVG per product), 1 to 4 sellers each | No publisher artwork, but it looks less like eneba.com |
 | Tests | Backend tests for checkout (including no double selling) and search, a few basic ones elsewhere, no frontend tests | The frontend is checked by hand |
 
 ## Behaviour
