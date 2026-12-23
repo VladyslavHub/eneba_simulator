@@ -20,7 +20,7 @@ export default function RedeemSteps({ category, platform }: { category: string; 
       <h2 className="mb-2 text-xl font-bold">How to redeem</h2>
       <ol className="list-decimal space-y-1 pl-5">
         <li>Pay for your order and copy the key from it.</li>
-        <li>Open {PLACES[platform] ?? `the program or website named on the product, on ${platform}`}.</li>
+        <li>Open {PLACES[platform] ?? `the publisher's program on ${platform}`}.</li>
         <li>Paste the key and {RESULTS[category] ?? 'follow the instructions'}.</li>
       </ol>
       <p className="mt-2 text-sm text-muted">This is a demo, so these keys do not work on real stores.</p>

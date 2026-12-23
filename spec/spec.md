@@ -18,7 +18,7 @@ Diagrams are in [solution-architecture](../solution-architecture/README.md).
 | Homepage | Several blocks, each with content from its own backend service or database, nothing hardcoded in the frontend | One endpoint lists the blocks in order, and each block has its own endpoint and service class | Built |
 | Search | Search from anywhere, coping with typos and partial names where possible | PostgreSQL `pg_trgm` | Built |
 | Product page | Product details and offers from several sellers | One product has many offers | Built |
-| Similar games, recently viewed, redeem steps | Not required, small additions | Similar games share the genre and are in stock. Recently viewed is kept in the browser. Redeem steps are fixed text per platform | Built |
+| Similar products, recently viewed, redeem steps | Not required, small additions | Similar products share the type and genre and are in stock. Recently viewed is kept in the browser. Redeem steps are fixed text per platform | Built |
 | Gift cards, software, subscriptions | Not required, added to resemble eneba.com | A product type on each product, with a store filter. All are delivered as codes, so checkout is unchanged. Top-ups, mobile recharge, eSIM and accounts are left out: each needs a different delivery | Built |
 | Checkout | Cart, payment, receive the digital key | Keys are reserved with row locking so none is sold twice | Built |
 | Authentication | Sign up, sign in, checkout and order history only for signed-in users | Laravel Sanctum | Built |

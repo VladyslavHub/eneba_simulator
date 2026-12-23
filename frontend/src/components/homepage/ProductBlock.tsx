@@ -4,14 +4,16 @@ import type { BlockProducts } from '../../api/homepage'
 import ProductCard from '../ProductCard.tsx'
 import { ErrorMessage, Loading } from '../Status.tsx'
 
-type Props = { title: string; path: string; priceLabel?: string }
+type Props = { title: string; path: string; priceLabel?: string; hideWhenEmpty?: boolean }
 
 /** A titled grid of products, loaded from the block's own endpoint. */
-export default function ProductBlock({ title, path, priceLabel }: Props) {
+export default function ProductBlock({ title, path, priceLabel, hideWhenEmpty }: Props) {
   const products = useQuery({
     queryKey: ['block', path],
     queryFn: ({ signal }) => apiGet<BlockProducts>(path, signal),
   })
+
+  if (hideWhenEmpty && products.data?.data.length === 0) return null
 
   return (
     <section>

@@ -79,7 +79,7 @@ export default function ProductPage() {
           </section>
         </div>
       </article>
-      <ProductBlock title="Similar products" path={`/products/${encodeURIComponent(slug)}/similar`} />
+      <ProductBlock title="Similar products" path={`/products/${encodeURIComponent(slug)}/similar`} hideWhenEmpty />
       <RecentlyViewed current={{ slug, name, cover_image }} />
     </div>
   )

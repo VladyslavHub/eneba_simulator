@@ -142,7 +142,7 @@ class DatabaseSeeder extends Seeder
             'type' => 'banner',
             'title' => 'Winter key sale',
             'position' => 1,
-            'banner_content' => 'Digital game keys from several sellers, delivered as soon as you pay.',
+            'banner_content' => 'Games, gift cards, software and subscriptions from several sellers, delivered as soon as you pay.',
         ]);
         HomepageBlock::create(['type' => 'genres', 'title' => 'Browse by genre', 'position' => 2]);
         HomepageBlock::create(['type' => 'best_sellers', 'title' => 'Best sellers', 'position' => 3]);

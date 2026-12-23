@@ -7,7 +7,7 @@ A marketplace for digital keys (games, gift cards, software and subscriptions) i
 - **Homepage:** a banner, genre shortcuts, best sellers and deals. The server decides which blocks appear and in what order.
 - **Store:** filters (type, platform, region, genre, seller, price), sorting and pages, all kept in the address.
 - **Search:** suggestions while typing, coping with typos and partial names.
-- **Product page:** one game, offers from several sellers with their stock, redeem steps, similar and recently viewed games.
+- **Product page:** one product, offers from several sellers with their stock, redeem steps, similar and recently viewed products.
 - **Checkout:** a cart, a 10-minute key reservation, simulated payment and the digital keys.
 - **Accounts:** sign up, sign in and order history.
 
