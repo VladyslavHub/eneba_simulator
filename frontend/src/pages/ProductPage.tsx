@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { ApiError, apiGet } from '../api/client'
 import type { ProductDetails } from '../api/products'
 import AddToCart from '../components/AddToCart.tsx'
@@ -23,7 +23,7 @@ export default function ProductPage() {
     return <ErrorMessage onRetry={() => product.refetch()} />
   }
 
-  const { name, category, platform, region, genre, description, cover_image, offers } = product.data.data
+  const { name, category, platform, region, genre, developer, description, cover_image, offers } = product.data.data
   // Offers that can be bought first, cheapest first.
   const sorted = [...offers].sort(
     (a, b) => Number(a.stock === 0) - Number(b.stock === 0) || a.price_cents - b.price_cents,
@@ -47,7 +47,15 @@ export default function ProductPage() {
                 </div>
                 ))}
             </dl>
-          </header>
+            {developer && (
+              <p className="mt-3 text-sm">
+                <span className="text-muted">Developer: </span>
+                <Link to={`/store?${new URLSearchParams({ developer })}`} className="font-bold text-accent hover:underline">
+                  {developer}
+                </Link>
+              </p>
+            )}
+            </header>
 
           <section>
             <h2 className="mb-2 text-xl font-bold">Offers</h2>

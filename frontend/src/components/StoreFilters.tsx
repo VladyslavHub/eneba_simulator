@@ -19,6 +19,7 @@ export default function StoreFilters({ params, onChange }: Props) {
     { name: 'platform', label: 'Platform', options: filters.data?.data.platforms ?? [] },
     { name: 'region', label: 'Region', options: filters.data?.data.regions ?? [] },
     { name: 'genre', label: 'Genre', options: filters.data?.data.genres ?? [] },
+    { name: 'developer', label: 'Developer', options: filters.data?.data.developers ?? [] },
     { name: 'seller', label: 'Seller', options: filters.data?.data.sellers ?? [] },
   ]
 

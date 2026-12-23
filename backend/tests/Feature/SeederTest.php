@@ -62,6 +62,18 @@ class SeederTest extends TestCase
         );
     }
 
+    public function test_developer_migration_fills_in_an_already_seeded_database(): void
+    {
+        $this->seed();
+        $migration = require database_path('migrations/2026_12_23_000003_add_product_developer.php');
+        $migration->down();
+
+        $migration->up();
+
+        $this->assertSame(50, Product::whereNotNull('developer')->count());
+        $this->assertSame(0, Product::where('category', 'Game')->whereNull('developer')->count());
+    }
+
     public function test_seeding_twice_does_not_duplicate(): void
     {
         $this->seed();

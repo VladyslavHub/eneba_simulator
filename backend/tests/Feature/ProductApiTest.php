@@ -84,6 +84,26 @@ class ProductApiTest extends TestCase
             ->assertJsonPath('data.0.name', 'Another card');
     }
 
+    public function test_products_can_be_searched_and_filtered_by_developer(): void
+    {
+        $this->product('Iron Meridian')->forceFill(['developer' => 'Lantern Forge'])->save();
+        $this->product('Hollow Tide')->forceFill(['developer' => 'Paper Comet'])->save();
+        $this->product('No Studio');
+
+        foreach (['Lantern Forge', 'lantrn', 'forg'] as $term) {
+            $this->assertNames(['Iron Meridian'], ['search' => $term]);
+        }
+        // "starfall" is slightly like "Static", which must not be enough.
+        $this->product('Starfall Odyssey');
+        $this->product('Deep Harbor')->forceFill(['developer' => 'Quiet Static'])->save();
+        $this->assertNames(['Starfall Odyssey'], ['search' => 'starfall']);
+        Product::where('name', 'Deep Harbor')->update(['developer' => null]);
+
+        $this->assertNames(['Hollow Tide'], ['developer' => 'Paper Comet']);
+        $this->getJson('/api/filters')->assertJsonPath('data.developers', ['Lantern Forge', 'Paper Comet']);
+        $this->getJson('/api/products/iron-meridian')->assertJsonPath('data.developer', 'Lantern Forge');
+    }
+
     public function test_a_product_named_like_an_endpoint_is_still_reachable(): void
     {
         $this->product('Filters');
@@ -133,6 +153,7 @@ class ProductApiTest extends TestCase
             'platforms' => ['Steam', 'Xbox'],
             'regions' => ['Europe', 'Global'],
             'genres' => ['Racing', 'RPG'],
+            'developers' => [],
             'sellers' => Seller::orderBy('name')->pluck('name')->all(),
         ]]);
     }

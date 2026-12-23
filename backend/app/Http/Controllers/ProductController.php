@@ -26,6 +26,7 @@ class ProductController extends Controller
             'region' => self::TEXT,
             'genre' => self::TEXT,
             'seller' => self::TEXT,
+            'developer' => self::TEXT,
             'min_price' => self::PRICE,
             'max_price' => self::PRICE,
             'sort' => ['nullable', Rule::in(['price_asc', 'price_desc', 'name', 'popularity'])],
@@ -50,7 +51,7 @@ class ProductController extends Controller
             }
         }
 
-        foreach (['category', 'platform', 'region', 'genre'] as $column) {
+        foreach (['category', 'platform', 'region', 'genre', 'developer'] as $column) {
             if (isset($filters[$column])) {
                 $query->where($column, $filters[$column]);
             }
@@ -92,6 +93,7 @@ class ProductController extends Controller
             'platforms' => $values('platform'),
             'regions' => $values('region'),
             'genres' => $values('genre'),
+            'developers' => $values('developer'),
             'sellers' => Seller::orderBy('name')->pluck('name'),
         ]]);
     }
@@ -145,7 +147,7 @@ class ProductController extends Controller
             ->get();
 
         return response()->json(['data' => [
-            ...$product->only('name', 'slug', 'category', 'platform', 'region', 'genre', 'description', 'cover_image'),
+            ...$product->only('name', 'slug', 'category', 'platform', 'region', 'genre', 'developer', 'description', 'cover_image'),
             'offers' => $offers->map(fn (Offer $offer) => [
                 ...$offer->only('id', 'price_cents', 'old_price_cents', 'stock'),
                 'seller' => $offer->seller->only('name', 'rating'),
