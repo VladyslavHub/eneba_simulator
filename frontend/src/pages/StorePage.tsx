@@ -35,7 +35,7 @@ export default function StorePage() {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold break-words">{search ? `Results for "${search}"` : 'All products'}</h1>
+      <h1 className="mb-4 text-2xl font-bold break-words">{search ? `Results for "${search}"` : params.has('deals') ? 'Winter Sale' : 'All products'}</h1>
       <div className="grid items-start gap-4 md:grid-cols-[15rem_1fr]">
         <aside>
           <button

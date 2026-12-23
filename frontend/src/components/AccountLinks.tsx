@@ -19,9 +19,18 @@ export default function AccountLinks() {
 
   if (user.data === null) {
     return (
-      <Link to="/login" className="font-semibold hover:text-accent">
-        Sign in
-      </Link>
+      <span className="flex items-center gap-2 font-semibold">
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6 fill-none stroke-current stroke-2">
+          <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21c0-4 4-6 8-6s8 2 8 6" strokeLinecap="round" />
+        </svg>
+        <Link to="/login" className="hover:text-accent">
+          Log in
+        </Link>
+        <span aria-hidden="true">|</span>
+        <Link to="/register" className="hover:text-accent">
+          Register
+        </Link>
+      </span>
     )
   }
   if (!user.data) return null // still loading
