@@ -19,6 +19,8 @@ class AuthController extends Controller
     // Rejects null bytes and broken UTF-8, which would end in a server error.
     private const TEXT = 'regex:/^[^\x00]*$/u';
 
+    private const NAME = ['bail', 'required', 'string', 'max:100', self::TEXT];
+
     // bcrypt ignores everything after 72 bytes.
     private const NEW_PASSWORD = ['bail', 'required', 'string', 'min:8', 'max:72', self::TEXT, 'confirmed'];
 
@@ -28,7 +30,7 @@ class AuthController extends Controller
         $this->lowercaseEmail($request);
 
         $data = $request->validate([
-            'name' => ['bail', 'required', 'string', 'max:100', self::TEXT],
+            'name' => self::NAME,
             'email' => ['bail', 'required', 'string', 'max:255', self::TEXT, 'email', 'unique:users'],
             'password' => self::NEW_PASSWORD,
         ]);
@@ -83,6 +85,32 @@ class AuthController extends Controller
         return $this->userResponse($request->user());
     }
 
+    public function updateName(Request $request): JsonResponse
+    {
+        // Only the name: the email is what was verified, so it cannot be changed here.
+        $request->user()->update($request->validate(['name' => self::NAME]));
+
+        return $this->userResponse($request->user());
+    }
+
+    public function changePassword(Request $request): Response
+    {
+        $this->requireSession($request);
+        $data = $request->validate([
+            'current_password' => ['bail', 'required', 'string', 'max:72', self::TEXT, 'current_password:web'],
+            'password' => self::NEW_PASSWORD,
+        ]);
+
+        // Other sessions still hold the old password's hash, so Sanctum signs them out.
+        // This one gets the new hash when the request ends, and stays signed in.
+        $request->user()->forceFill(['password' => $data['password'], 'remember_token' => Str::random(60)])->save();
+        $request->session()->regenerate();
+        // A reset link asked for earlier must not undo the change.
+        Password::deleteToken($request->user());
+
+        return response()->noContent();
+    }
+
     public function resendVerification(Request $request): Response
     {
         $user = $request->user();
@@ -95,20 +123,45 @@ class AuthController extends Controller
     }
 
     /**
-     * The link in the verification email. The signature proves we made it, so no sign-in is needed
-     * and it works on any device. It always ends on a page of the frontend.
+     * Where links sent before the confirm button point. Opening a link must not verify, because mail
+     * scanners open links too, so this only passes it on to the page with the button.
      */
-    public function verifyEmail(Request $request, string $id, string $hash): RedirectResponse
+    public function openVerificationLink(Request $request, string $id, string $hash): RedirectResponse
     {
-        // Relative: the signature covers the path only, as the host differs behind the proxies.
-        $user = $request->hasValidRelativeSignature() ? User::find($id) : null;
-        $valid = $user && hash_equals(sha1($user->getEmailForVerification()), $hash);
+        $link = ['id' => $id, 'hash' => $hash] + $request->only('expires', 'signature');
 
-        if ($valid && ! $user->hasVerifiedEmail()) {
+        return redirect()->away(config('app.frontend_url').'/verify-email#'.http_build_query($link));
+    }
+
+    /**
+     * The confirm button. The signature proves we made the link, so no sign-in is needed
+     * and it works on any device.
+     */
+    public function verifyEmail(Request $request): Response
+    {
+        $this->requireSession($request);
+        $data = $request->validate([
+            'id' => ['bail', 'required', 'string', 'regex:/^[0-9]{1,18}$/'],
+            // A SHA-1. Braces, for example, would make route() below throw.
+            'hash' => ['bail', 'required', 'string', 'regex:/^[0-9a-f]{40}$/'],
+            'expires' => ['bail', 'required', 'string', 'regex:/^[0-9]{1,18}$/'],
+            'signature' => ['bail', 'required', 'string', 'max:64', self::TEXT],
+        ]);
+
+        // The parts arrive in the body, so access logs do not record them. Put the signed address
+        // back together to check it. It is relative, as the host differs behind the proxies.
+        $path = route('verification.verify', ['id' => $data['id'], 'hash' => $data['hash']], absolute: false);
+        $link = Request::create($path.'?'.http_build_query(['expires' => $data['expires'], 'signature' => $data['signature']]));
+        $user = $link->hasValidRelativeSignature() ? User::find($data['id']) : null;
+
+        if (! $user || ! hash_equals(sha1($user->getEmailForVerification()), $data['hash'])) {
+            throw ValidationException::withMessages(['signature' => 'This verification link is invalid or has expired.']);
+        }
+        if (! $user->hasVerifiedEmail()) {
             $user->markEmailAsVerified();
         }
 
-        return redirect()->away(config('app.frontend_url').'/verify-email?status='.($valid ? 'ok' : 'invalid'));
+        return response()->noContent();
     }
 
     public function forgotPassword(Request $request): JsonResponse

@@ -63,6 +63,11 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by('email:'.$this->email($request)),
             Limit::perMinute(60)->by('ip:'.$request->ip()),
         ]);
+        // Stops someone at an open session from guessing the current password.
+        RateLimiter::for('change-password', fn (Request $request) => [
+            Limit::perMinute(5)->by('minute:'.$request->user()->id),
+            Limit::perDay(30)->by('day:'.$request->user()->id),
+        ]);
         // Creating and paying orders, counted separately.
         RateLimiter::for('orders', fn (Request $request) => Limit::perMinute(10)
             ->by($request->route()->uri().'|'.$request->user()->id));
@@ -81,13 +86,15 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Links point at the frontend and come from config, never from the request's Host header.
-        VerifyEmail::createUrlUsing(fn (User $user) => config('app.frontend_url').URL::temporarySignedRoute(
-            'verification.verify',
-            now()->addHour(),
-            ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())],
-            absolute: false,
-        ));
-        // After "#", which browsers do not send to servers, so the token stays out of access logs.
+        // Both put their secrets after "#", which browsers do not send to servers, so they stay out of
+        // access logs.
+        VerifyEmail::createUrlUsing(function (User $user) {
+            $id = ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())];
+            $signed = URL::temporarySignedRoute('verification.verify', now()->addHour(), $id, absolute: false);
+            parse_str(parse_url($signed, PHP_URL_QUERY), $query); // expires and signature
+
+            return config('app.frontend_url').'/verify-email#'.http_build_query($id + $query);
+        });
         ResetPassword::createUrlUsing(fn (User $user, string $token) => config('app.frontend_url')
             .'/reset-password#'.http_build_query(['token' => $token, 'email' => $user->email]));
     }

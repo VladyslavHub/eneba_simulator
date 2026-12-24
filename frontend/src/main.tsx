@@ -6,6 +6,7 @@ import { ApiError } from './api/client'
 import { setUser } from './auth'
 import Layout from './components/Layout.tsx'
 import RequireAuth from './components/RequireAuth.tsx'
+import AccountPage from './pages/AccountPage.tsx'
 import AuthPage from './pages/AuthPage.tsx'
 import CartPage from './pages/CartPage.tsx'
 import ForgotPasswordPage from './pages/ForgotPasswordPage.tsx'
@@ -53,6 +54,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route element={<RequireAuth />}>
+              <Route path="/account" element={<AccountPage />} />
               <Route path="/wishlist" element={<WishlistPage />} />
               <Route path="/orders" element={<OrdersPage />} />
               <Route path="/orders/:id" element={<OrderPage />} />
