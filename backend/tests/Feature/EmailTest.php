@@ -26,13 +26,14 @@ class EmailTest extends CheckoutTestCase
         $this->withHeader('Origin', 'http://localhost:5173');
     }
 
-    /** The path and query of a verification link, as Vercel would forward it to the API. */
-    private function verificationPath(User $user): string
+    /** What the confirm button sends: the parts after "#" in the emailed link. */
+    private function verificationData(User $user): array
     {
         $url = (new VerifyEmail)->toMail($user)->actionUrl;
-        $this->assertStringStartsWith('https://shop.example/api/email/verify/', $url);
+        $this->assertStringStartsWith('https://shop.example/verify-email#', $url);
+        parse_str(parse_url($url, PHP_URL_FRAGMENT), $data);
 
-        return substr($url, strlen('https://shop.example'));
+        return $data;
     }
 
     public function test_sign_up_sends_the_verification_email(): void
@@ -60,28 +61,58 @@ class EmailTest extends CheckoutTestCase
         $this->assertInstanceOf(MailjetApiTransport::class, Mail::mailer('mailjet')->getSymfonyTransport());
     }
 
-    public function test_the_link_verifies_without_signing_in_whatever_the_host(): void
+    public function test_the_button_verifies_without_signing_in_whatever_the_host(): void
     {
         $user = User::factory()->unverified()->create();
+        $data = $this->verificationData($user);
 
-        $this->get('http://internal-host.example'.$this->verificationPath($user))
-            ->assertRedirect('https://shop.example/verify-email?status=ok');
+        $this->postJson('http://internal-host.example/api/email/verify', $data)->assertNoContent();
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
+        // A second press is fine.
+        $this->postJson('/api/email/verify', $data)->assertNoContent();
+    }
+
+    public function test_opening_a_link_verifies_nothing(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $data = $this->verificationData($user);
+        // The form of the links sent before the button.
+        $old = "/api/email/verify/{$data['id']}/{$data['hash']}?expires={$data['expires']}&signature={$data['signature']}";
+
+        $this->get('http://internal-host.example'.$old)
+            ->assertRedirect('https://shop.example/verify-email#'.http_build_query($data));
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
     }
 
     public function test_a_changed_or_expired_link_is_refused(): void
     {
         $user = User::factory()->unverified()->create();
         $other = User::factory()->unverified()->create();
-        $path = $this->verificationPath($user);
-        $invalid = 'https://shop.example/verify-email?status=invalid';
+        $data = $this->verificationData($user);
+        $refused = fn (array $change) => $this->postJson('/api/email/verify', $change + $data)->assertUnprocessable();
 
-        $this->get(str_replace("/verify/{$user->id}/", "/verify/{$other->id}/", $path))->assertRedirect($invalid);
+        $refused(['id' => (string) $other->id]);
+        $refused(['hash' => sha1($other->email)]);
+        $refused(['hash' => '{x}']);
+        $refused(['expires' => (string) ($data['expires'] + 60)]);
+        $refused(['signature' => str_repeat('0', 64)]);
+        $refused(['signature' => ['a']]);
         $this->travel(61)->minutes();
-        $this->get($path)->assertRedirect($invalid);
+        $refused([]);
 
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
         $this->assertFalse($other->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_the_button_needs_the_csrf_token(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $data = $this->verificationData($user);
+        // Laravel skips the CSRF check while testing, so pretend to be in production.
+        $this->app['env'] = 'production';
+
+        $this->postJson('/api/email/verify', $data)->assertStatus(419);
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
     }
 
     public function test_only_voting_needs_a_verified_email(): void

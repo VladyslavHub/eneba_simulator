@@ -7,7 +7,7 @@ flowchart TB
     visitor([Visitor or buyer])
 
     subgraph frontend["Frontend: React and TypeScript"]
-        browse["Pages: store, product, sign-in, password reset,<br/>cart, orders, wishlist, header search"]
+        browse["Pages: store, product, sign-in, password reset,<br/>account, cart, orders, wishlist, header search"]
         pages["Homepage"]
         client[API client]
         cart[("Cart<br/>(browser localStorage)")]

@@ -30,8 +30,9 @@ Route::get('/offers', [OfferController::class, 'index']);
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
-// Opened from the email, possibly signed out. The controller checks the signature.
-Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
+// Used from the email link, possibly signed out. The GET changes nothing, the POST checks the signature.
+Route::post('/email/verify', [AuthController::class, 'verifyEmail'])->middleware('throttle:60,1');
+Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'openVerificationLink'])
     ->where('id', '[0-9]{1,18}')->middleware('throttle:60,1')->name('verification.verify');
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:forgot-password');
 Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:reset-password');
@@ -40,6 +41,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:resend-verification');
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
+    Route::post('/user', [AuthController::class, 'updateName'])->middleware('throttle:60,1');
+    Route::post('/user/password', [AuthController::class, 'changePassword'])->middleware('throttle:change-password');
 
     Route::get('/wishlist', [MyProductController::class, 'wishlist']);
     Route::get('/products/{slug}/me', [MyProductController::class, 'show'])->where('slug', '[a-z0-9-]+');

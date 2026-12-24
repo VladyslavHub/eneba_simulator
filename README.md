@@ -72,7 +72,11 @@ Signed-in buyers can save products to a wishlist. Those who have verified their 
 
 ### Email verification and password reset
 
-Sign-up sends a verification link, and "Forgot password?" sends a one-time reset link. Locally no email leaves your computer: the message, with its link, is written to `backend/storage/logs/laravel.log`.
+Sign-up sends a link to a page with a "Confirm my email" button (opening the link alone does nothing), and "Forgot password?" sends a one-time reset link. Locally no email leaves your computer: the message, with its link, is written to `backend/storage/logs/laravel.log`.
+
+### Account page
+
+The name in the header opens the account page: change your name or password, see whether your email is verified, and open your orders and wishlist. A new password signs out your other devices.
 
 ### A homepage run by the server
 

@@ -1,0 +1,115 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { SubmitEvent } from 'react'
+import { Link } from 'react-router'
+import { ApiError, apiPost, errorText } from '../api/client'
+import type { User } from '../api/shop'
+import { useUser } from '../auth'
+import Field from '../components/Field.tsx'
+import ResendVerification from '../components/ResendVerification.tsx'
+
+const fieldErrors = (error: unknown) => (error instanceof ApiError ? error.body.errors : undefined)
+
+export default function AccountPage() {
+  const user = useUser().data
+  if (!user) return null // RequireAuth shows this page only to signed-in users
+
+  return (
+    <div className="mx-auto max-w-sm space-y-4">
+      <h1 className="text-2xl font-bold">Your account</h1>
+      <nav aria-label="Your pages" className="flex gap-3">
+        <Link to="/orders" className="btn">
+          Orders
+        </Link>
+        <Link to="/wishlist" className="btn">
+          Wishlist
+        </Link>
+      </nav>
+      <Details user={user} />
+      <ChangePassword />
+    </div>
+  )
+}
+
+function Details({ user }: { user: User }) {
+  const queryClient = useQueryClient()
+  const save = useMutation({
+    mutationFn: (body: object) => apiPost<{ data: User }>('/user', body),
+    onSuccess: (response) => queryClient.setQueryData(['user'], response.data),
+  })
+
+  function onSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    save.mutate({ name: new FormData(event.currentTarget).get('name') })
+  }
+
+  const errors = fieldErrors(save.error)
+
+  return (
+    <section className="space-y-4 rounded-lg bg-panel p-6">
+      <form onSubmit={onSubmit} className="space-y-4">
+        <Field name="name" label="Name" type="text" autoComplete="name" defaultValue={user.name} error={errors?.name?.join(' ')} />
+        <Field name="email" label="Email (cannot be changed)" type="email" autoComplete="email" defaultValue={user.email} readOnly />
+        {save.isError && !errors && (
+          <p role="alert" className="text-sm font-bold text-accent">
+            {errorText(save.error)}
+          </p>
+        )}
+        {save.isSuccess && (
+          <p role="status" className="text-sm font-bold">
+            Name saved.
+          </p>
+        )}
+        <button type="submit" disabled={save.isPending} className="btn w-full">
+          {save.isPending ? 'Please wait…' : 'Save name'}
+        </button>
+      </form>
+      {user.email_verified ? (
+        <p className="text-sm">Your email is verified.</p>
+      ) : (
+        <ResendVerification message="Your email is not verified yet. Send yourself a link and confirm it." />
+      )}
+    </section>
+  )
+}
+
+function ChangePassword() {
+  const change = useMutation({ mutationFn: (body: object) => apiPost('/user/password', body) })
+
+  function onSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    change.mutate(Object.fromEntries(new FormData(form)), { onSuccess: () => form.reset() })
+  }
+
+  const errors = fieldErrors(change.error)
+
+  return (
+    <section className="rounded-lg bg-panel p-6">
+      <h2 className="mb-4 text-xl font-bold">Change password</h2>
+      <form onSubmit={onSubmit} className="space-y-4">
+        <Field
+          name="current_password"
+          label="Current password"
+          type="password"
+          autoComplete="current-password"
+          error={errors?.current_password?.join(' ')}
+        />
+        <Field name="password" label="New password" type="password" autoComplete="new-password" error={errors?.password?.join(' ')} />
+        <Field name="password_confirmation" label="Repeat new password" type="password" autoComplete="new-password" />
+        {change.isError && !errors && (
+          <p role="alert" className="text-sm font-bold text-accent">
+            {errorText(change.error)}
+          </p>
+        )}
+        {change.isSuccess && (
+          <p role="status" className="text-sm font-bold">
+            Password changed. Your other devices are signed out.
+          </p>
+        )}
+        <button type="submit" disabled={change.isPending} className="btn w-full">
+          {change.isPending ? 'Please wait…' : 'Change password'}
+        </button>
+      </form>
+    </section>
+  )
+}

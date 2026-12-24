@@ -20,7 +20,7 @@ Render's free plan blocks the usual mail protocol (SMTP), so the API sends throu
    | `MAILJET_SECRET_KEY` | The Secret Key |
    | `MAIL_FROM_ADDRESS` | The address confirmed in step 2 |
 
-5. Check it on the live site: sign up with an address you can read, open the link in the email, then try **Forgot password?**. If nothing arrives, look in the spam folder, then in Render's **Logs** and in Mailjet's message statistics.
+5. Check it on the live site: sign up with an address you can read, open the link in the email and press **Confirm my email**, then try **Forgot password?**. If nothing arrives, look in the spam folder, then in Render's **Logs** and in Mailjet's message statistics.
 
 Email links are built from `APP_URL` (step 4), so it must be the Vercel address.
 
