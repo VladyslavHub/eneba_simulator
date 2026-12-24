@@ -1,8 +1,10 @@
 <?php
 
+use Carbon\CarbonInterval;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -32,4 +34,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(fn (NotFoundHttpException $e, Request $request) => $request->is('api/*')
             ? response()->json(['message' => 'Not found.'], 404)
             : null);
+        // The default is only "Too Many Attempts.", which does not say how long to wait.
+        $exceptions->render(function (ThrottleRequestsException $e) {
+            $wait = CarbonInterval::seconds((int) $e->getHeaders()['Retry-After'])->cascade()->forHumans(['parts' => 2]);
+
+            return response()->json(['message' => "Too many attempts. Try again in {$wait}."], 429, $e->getHeaders());
+        });
     })->create();

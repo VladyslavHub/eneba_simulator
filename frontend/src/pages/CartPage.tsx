@@ -6,8 +6,10 @@ import { useUser } from '../auth'
 import { type CartLine, MAX_QUANTITY, setQuantity, useCart } from '../cart'
 import { ErrorMessage, Loading } from '../components/Status.tsx'
 import { formatPrice } from '../format'
+import { useTitle } from '../title'
 
 export default function CartPage() {
+  useTitle('Cart')
   const cart = useCart()
   const user = useUser()
   const navigate = useNavigate()

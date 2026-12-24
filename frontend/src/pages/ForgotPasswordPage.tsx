@@ -3,8 +3,10 @@ import type { SubmitEvent } from 'react'
 import { Link } from 'react-router'
 import { apiPost, errorText } from '../api/client'
 import Field from '../components/Field.tsx'
+import { useTitle } from '../title'
 
 export default function ForgotPasswordPage() {
+  useTitle('Forgot password')
   const submit = useMutation({
     mutationFn: (body: object) => apiPost<{ message: string }>('/forgot-password', body),
   })

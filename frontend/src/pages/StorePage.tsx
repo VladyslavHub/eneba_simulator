@@ -6,6 +6,14 @@ import type { ProductList } from '../api/products'
 import ProductCard from '../components/ProductCard.tsx'
 import { ErrorMessage, Loading } from '../components/Status.tsx'
 import StoreFilters from '../components/StoreFilters.tsx'
+import { useTitle } from '../title'
+
+const CATEGORY_HEADINGS = new Map([
+  ['Game', 'Games'],
+  ['Gift card', 'eGift Cards'],
+  ['Software', 'Software'],
+  ['Subscription', 'Subscriptions'],
+])
 
 /** The URL is the only place filters, sorting and page are stored, so links and "back" just work. */
 export default function StorePage() {
@@ -33,10 +41,13 @@ export default function StorePage() {
   const search = params.get('search')
   const sort = params.get('sort') ?? ''
   const isSale = params.get('deals') === '1'
+  const category = CATEGORY_HEADINGS.get(params.get('category') ?? '') ?? 'All products'
+  const heading = search ? `Results for "${search}"` : isSale ? 'Winter Sale' : category
+  useTitle(heading)
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold break-words">{search ? `Results for "${search}"` : isSale ? 'Winter Sale' : 'All products'}</h1>
+      <h1 className="mb-4 text-2xl font-bold break-words">{heading}</h1>
       <div className="grid items-start gap-4 md:grid-cols-[15rem_1fr]">
         <aside>
           <button

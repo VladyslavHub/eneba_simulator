@@ -5,8 +5,10 @@ import type { Product } from '../api/products'
 import { useUser } from '../auth'
 import ProductCard from '../components/ProductCard.tsx'
 import { ErrorMessage, Loading } from '../components/Status.tsx'
+import { useTitle } from '../title'
 
 export default function WishlistPage() {
+  useTitle('Your wishlist')
   const user = useUser()
   const wishlist = useQuery({
     queryKey: ['wishlist', user.data?.id],

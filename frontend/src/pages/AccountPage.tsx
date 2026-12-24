@@ -7,10 +7,12 @@ import { safePath, useUser } from '../auth'
 import Field from '../components/Field.tsx'
 import ResendVerification from '../components/ResendVerification.tsx'
 import { formatPrice } from '../format'
+import { useTitle } from '../title'
 
 const fieldErrors = (error: unknown) => (error instanceof ApiError ? error.body.errors : undefined)
 
 export default function AccountPage() {
+  useTitle('Your account')
   const user = useUser().data
   if (!user) return null // RequireAuth shows this page only to signed-in users
 

@@ -8,6 +8,7 @@ import { removeBought } from '../cart'
 import CopyButton from '../components/CopyButton.tsx'
 import { ErrorMessage, Loading } from '../components/Status.tsx'
 import { formatPrice } from '../format'
+import { useTitle } from '../title'
 import NotFoundPage from './NotFoundPage.tsx'
 
 /** One order: the payment step while it is pending, the keys once it is paid. */
@@ -19,6 +20,7 @@ export default function OrderPage() {
     queryFn: ({ signal }) => apiGet<{ data: Order }>(`/orders/${encodeURIComponent(id)}`, signal),
   })
 
+  useTitle(order.data && `Order #${order.data.data.id}`)
   const user = useUser().data
 
   // Paying and cancelling are the same kind of request: both answer with the updated order.
