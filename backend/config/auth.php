@@ -118,4 +118,7 @@ return [
     // does not show whether an account exists. Longer than one password hash check.
     'timebox_duration' => (int) env('AUTH_TIMEBOX_DURATION', 1000000),
 
+    // Sign-up looks the email's domain up in DNS. Off in tests, which use made-up domains.
+    'check_email_domain' => (bool) env('AUTH_CHECK_EMAIL_DOMAIN', true),
+
 ];

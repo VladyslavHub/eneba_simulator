@@ -29,9 +29,12 @@ class AuthController extends Controller
         $this->requireSession($request);
         $this->lowercaseEmail($request);
 
+        // "dns" also refuses domains that cannot receive mail: bounces harm the sender's reputation.
+        $email = config('auth.check_email_domain') ? 'email:rfc,dns' : 'email';
+
         $data = $request->validate([
             'name' => self::NAME,
-            'email' => ['bail', 'required', 'string', 'max:255', self::TEXT, 'email', 'unique:users'],
+            'email' => ['bail', 'required', 'string', 'max:255', self::TEXT, $email, 'unique:users'],
             'password' => self::NEW_PASSWORD,
         ]);
 
