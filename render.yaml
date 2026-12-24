@@ -33,5 +33,13 @@ services:
         sync: false
       - key: DB_SSLMODE
         value: require
+      - key: MAIL_MAILER
+        value: mailjet
+      - key: MAILJET_API_KEY
+        sync: false
+      - key: MAILJET_SECRET_KEY
+        sync: false
+      - key: MAIL_FROM_ADDRESS
+        sync: false
       - key: SESSION_SECURE_COOKIE
         value: "true"

@@ -114,4 +114,8 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    // Failed sign-ins and password resets always take at least this long (microseconds), so timing
+    // does not show whether an account exists. Longer than one password hash check.
+    'timebox_duration' => (int) env('AUTH_TIMEBOX_DURATION', 1000000),
+
 ];

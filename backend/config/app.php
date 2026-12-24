@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // The site people visit. Links in emails start with it. In production it is APP_URL.
+    'frontend_url' => rtrim((string) env('FRONTEND_URL', env('APP_URL', 'http://localhost')), '/'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

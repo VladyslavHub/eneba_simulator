@@ -8,12 +8,15 @@ import Layout from './components/Layout.tsx'
 import RequireAuth from './components/RequireAuth.tsx'
 import AuthPage from './pages/AuthPage.tsx'
 import CartPage from './pages/CartPage.tsx'
+import ForgotPasswordPage from './pages/ForgotPasswordPage.tsx'
 import HomePage from './pages/HomePage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import OrderPage from './pages/OrderPage.tsx'
 import OrdersPage from './pages/OrdersPage.tsx'
 import ProductPage from './pages/ProductPage.tsx'
+import ResetPasswordPage from './pages/ResetPasswordPage.tsx'
 import StorePage from './pages/StorePage.tsx'
+import VerifyEmailPage from './pages/VerifyEmailPage.tsx'
 import WishlistPage from './pages/WishlistPage.tsx'
 import './index.css'
 
@@ -46,6 +49,9 @@ createRoot(document.getElementById('root')!).render(
             {/* The key makes React start a fresh form when switching between the two. */}
             <Route path="/login" element={<AuthPage key="login" mode="login" />} />
             <Route path="/register" element={<AuthPage key="register" mode="register" />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route element={<RequireAuth />}>
               <Route path="/wishlist" element={<WishlistPage />} />
               <Route path="/orders" element={<OrdersPage />} />

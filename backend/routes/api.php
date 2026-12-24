@@ -30,7 +30,14 @@ Route::get('/offers', [OfferController::class, 'index']);
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
+// Opened from the email, possibly signed out. The controller checks the signature.
+Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
+    ->where('id', '[0-9]{1,18}')->middleware('throttle:60,1')->name('verification.verify');
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:forgot-password');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:reset-password');
+
 Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:resend-verification');
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
 

@@ -1,8 +1,28 @@
 # Deploying
 
-Three free services: **Aiven** runs the database, **Render** runs the Laravel API, **Vercel** serves the React app and forwards `/api` to Render. Do the steps in order. The code must be on the `main` branch on GitHub first.
+Four free services: **Aiven** runs the database, **Render** runs the Laravel API, **Vercel** serves the React app and forwards `/api` to Render, and **Mailjet** sends the verification and password reset emails. Do the steps in order. The code must be on the `main` branch on GitHub first.
 
 An **environment variable** is a setting given to a running program from outside the code. It is where passwords go, so they never reach Git.
+
+## 0. Email (Mailjet)
+
+Render's free plan blocks the usual mail protocol (SMTP), so the API sends through Mailjet's HTTPS API. The free plan allows 200 emails a day and 6,000 a month ([pricing](https://www.mailjet.com/pricing/)). Menu names on Mailjet may differ a little from these.
+
+1. Sign up at https://www.mailjet.com, choose the **Free** plan and activate the account from the email they send.
+2. Open **Account settings > Senders & Domains > Add a sender address**, enter the address emails should come from and click the confirmation link sent to it ([how to](https://documentation.mailjet.com/hc/en-us/articles/360042759253-How-to-add-a-sender-address)). Without a domain of your own, this has to be your own mailbox address, and such emails often land in spam.
+3. Open **Account settings > API Key Management** and copy the **API Key** and the **Secret Key**. The secret is shown only once. Treat both as passwords.
+4. Enter them in Render (step 2.4 for a new service). If the service already exists, open its **Environment** tab and add these, then save:
+
+   | Variable | Value |
+   |---|---|
+   | `MAIL_MAILER` | `mailjet` |
+   | `MAILJET_API_KEY` | The API Key |
+   | `MAILJET_SECRET_KEY` | The Secret Key |
+   | `MAIL_FROM_ADDRESS` | The address confirmed in step 2 |
+
+5. Check it on the live site: sign up with an address you can read, open the link in the email, then try **Forgot password?**. If nothing arrives, look in the spam folder, then in Render's **Logs** and in Mailjet's message statistics.
+
+Email links are built from `APP_URL` (step 4), so it must be the Vercel address.
 
 ## 1. Database (Aiven)
 
@@ -25,6 +45,7 @@ The database tables are created automatically when the API starts. `pg_trgm` is 
    | `DB_URL` | The Aiven Service URI |
    | `APP_URL` | `https://example.vercel.app` for now (fixed in step 4) |
    | `SANCTUM_STATEFUL_DOMAINS` | `example.vercel.app` for now (fixed in step 4) |
+   | `MAILJET_API_KEY`, `MAILJET_SECRET_KEY`, `MAIL_FROM_ADDRESS` | From step 0 |
 
 5. Deploy. The first build takes several minutes. Then open `https://<your-service>.onrender.com/api/health`. It should show `{"status":"ok","search":"ok"}`. If not, read the **Logs** tab.
 

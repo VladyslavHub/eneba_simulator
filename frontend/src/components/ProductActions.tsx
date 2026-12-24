@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { ApiError, apiGet, apiPost, errorText } from '../api/client'
 import { useUser } from '../auth'
+import ResendVerification from './ResendVerification.tsx'
 
 type Vote = 'like' | 'dislike'
 type Mine = { wishlisted: boolean; vote: Vote | null }
@@ -34,13 +35,14 @@ export default function ProductActions({ slug, likes, dislikes }: { slug: string
       ),
   })
 
+  const unverified = !!user.data && !user.data.email_verified
   const choice = user.data ? mine.data?.data : undefined
   // Signed in but the current choices are not known yet, or a change is being saved.
   const busy = user.data === undefined || (!!user.data && !choice) || save.isPending
 
   function change(action: 'wishlist' | 'vote', body: object) {
     // Not the "disabled" attribute, which would take keyboard focus away from the button.
-    if (busy) return
+    if (busy || (action === 'vote' && unverified)) return
     if (user.data) save.mutate({ action, body })
     else navigate(`/login?next=${encodeURIComponent(`/product/${slug}`)}`)
   }
@@ -71,7 +73,7 @@ export default function ProductActions({ slug, likes, dislikes }: { slug: string
           <button
             key={vote}
             type="button"
-            aria-disabled={busy}
+            aria-disabled={busy || unverified}
             aria-pressed={choice?.vote === vote}
             // Clicking your own vote again takes it back.
             onClick={() => change('vote', { vote: choice?.vote === vote ? null : vote })}
@@ -81,6 +83,7 @@ export default function ProductActions({ slug, likes, dislikes }: { slug: string
           </button>
         ))}
       </div>
+      {unverified && <ResendVerification message="Verify your email address to like or dislike." />}
       {total === 0 ? (
         <p className="text-sm text-muted">No votes yet</p>
       ) : (
