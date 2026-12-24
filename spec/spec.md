@@ -51,7 +51,8 @@ The database tables and seed data behind these features are built (`php artisan 
 | Seller dashboard, admin panel | Not asked for. Products, sellers and keys come from a seed script (code that fills the database with sample data) |
 | Written reviews | Not asked for, and time is better spent on checkout and search |
 | Real or test-mode payment provider | Simulated payment is allowed, see below |
-| Transaction history, welcome bonus, refunds | The balance is demo money and paid orders already show what was bought |
+| Transaction history, welcome bonus | The balance is demo money and paid orders already show what was bought |
+| Refunds | The products are invented, so we cannot tell whether a key is faulty. The other case, a key the buyer has not viewed, is not worth building alone: people buy a key to look at it |
 
 ## Deliverables
 
