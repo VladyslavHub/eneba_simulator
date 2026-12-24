@@ -57,7 +57,9 @@ class AuthTest extends TestCase
         foreach (range(1, 5) as $i) {
             $attempt('10.0.0.1')->assertUnprocessable();
         }
-        $attempt('10.0.0.1', 'ANN@example.com')->assertTooManyRequests();
+        $attempt('10.0.0.1', 'ANN@example.com')->assertTooManyRequests()
+            ->assertHeader('Retry-After')
+            ->assertJsonPath('message', fn (string $message) => preg_match('/^Too many attempts\. Try again in (1 minute|\d+ seconds?)\.$/', $message) === 1);
         // Another visitor, who may be the owner, can still try.
         $attempt('10.0.0.2')->assertUnprocessable();
 
@@ -110,7 +112,7 @@ class AuthTest extends TestCase
         // ".invalid" is reserved, so this needs no network.
         $this->withHeader('Origin', 'http://localhost:5173')->postJson('/api/register', [
             'name' => 'Ann', 'email' => 'ann@nowhere.invalid', 'password' => 'password-1', 'password_confirmation' => 'password-1',
-        ])->assertJsonValidationErrorFor('email');
+        ])->assertJsonValidationErrors(['email' => 'This address cannot receive mail.']);
         $this->assertDatabaseCount('users', 0);
     }
 }

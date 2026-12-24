@@ -41,6 +41,9 @@ class AuthController extends Controller
             'name' => self::NAME,
             'email' => ['bail', 'required', 'string', 'max:255', self::TEXT, $email, 'unique:users'],
             'password' => self::NEW_PASSWORD,
+        ], [
+            // One message for both checks: a well-formed address can still have a domain without mail.
+            'email.email' => 'This address cannot receive mail. Check it for typos.',
         ]);
 
         try {

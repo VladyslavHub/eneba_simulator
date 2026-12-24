@@ -3,12 +3,14 @@ import { Link, useLocation } from 'react-router'
 import { ApiError, apiPost, errorText } from '../api/client'
 import { useUser } from '../auth'
 import ResendVerification from '../components/ResendVerification.tsx'
+import { useTitle } from '../title'
 
 /**
  * Opened from the verification email. Nothing happens until the button is pressed, because mail
  * scanners open links too. The link's parts are after the # in the address.
  */
 export default function VerifyEmailPage() {
+  useTitle('Confirm your email')
   const { hash } = useLocation()
   // The key starts the page afresh for another link, so it never shows the previous link's result.
   return <Confirm key={hash} hash={hash} />

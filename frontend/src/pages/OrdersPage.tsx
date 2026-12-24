@@ -4,8 +4,10 @@ import { apiGet } from '../api/client'
 import { isExpired, type Order } from '../api/shop'
 import { ErrorMessage, Loading } from '../components/Status.tsx'
 import { formatPrice } from '../format'
+import { useTitle } from '../title'
 
 export default function OrdersPage() {
+  useTitle('Your orders')
   const orders = useQuery({
     queryKey: ['orders'],
     queryFn: ({ signal }) => apiGet<{ data: Order[] }>('/orders', signal),

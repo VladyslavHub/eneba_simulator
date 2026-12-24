@@ -3,9 +3,11 @@ import type { SubmitEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { ApiError, apiPost, errorText } from '../api/client'
 import Field from '../components/Field.tsx'
+import { useTitle } from '../title'
 
 /** Opened from the reset email. The token and email are after the # in the address. */
 export default function ResetPasswordPage() {
+  useTitle('New password')
   const link = new URLSearchParams(useLocation().hash.slice(1))
   const submit = useMutation({
     mutationFn: (body: object) => apiPost('/reset-password', body),

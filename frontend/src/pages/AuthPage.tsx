@@ -5,6 +5,7 @@ import { ApiError, apiPost, errorText } from '../api/client'
 import type { User } from '../api/shop'
 import { safePath, setUser, useUser } from '../auth'
 import Field from '../components/Field.tsx'
+import { useTitle } from '../title'
 
 const FIELDS = {
   name: { label: 'Name', type: 'text', autoComplete: 'name' },
@@ -16,6 +17,7 @@ const FIELDS = {
 /** Sign in and sign up: the same form with different fields. */
 export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const isRegister = mode === 'register'
+  useTitle(isRegister ? 'Sign up' : 'Sign in')
   const [params] = useSearchParams()
   const next = safePath(params.get('next'))
   const queryClient = useQueryClient()

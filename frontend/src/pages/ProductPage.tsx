@@ -9,6 +9,7 @@ import ProductActions from '../components/ProductActions.tsx'
 import RecentlyViewed from '../components/RecentlyViewed.tsx'
 import RedeemSteps from '../components/RedeemSteps.tsx'
 import { ErrorMessage, Loading } from '../components/Status.tsx'
+import { useTitle } from '../title'
 import NotFoundPage from './NotFoundPage.tsx'
 
 export default function ProductPage() {
@@ -17,6 +18,8 @@ export default function ProductPage() {
     queryKey: ['product', slug],
     queryFn: ({ signal }) => apiGet<ProductDetails>(`/products/${encodeURIComponent(slug)}`, signal),
   })
+
+  useTitle(product.data?.data.name)
 
   if (product.isPending) return <Loading />
   if (product.isError) {
