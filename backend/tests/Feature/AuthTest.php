@@ -102,4 +102,15 @@ class AuthTest extends TestCase
         $this->postJson('/api/register', self::ACCOUNT, ['X-CSRF-TOKEN' => session()->token()])->assertCreated();
         $this->postJson('/api/orders', [])->assertStatus(419);
     }
+
+    public function test_sign_up_refuses_a_domain_that_cannot_receive_mail(): void
+    {
+        config(['auth.check_email_domain' => true]);
+
+        // ".invalid" is reserved, so this needs no network.
+        $this->withHeader('Origin', 'http://localhost:5173')->postJson('/api/register', [
+            'name' => 'Ann', 'email' => 'ann@nowhere.invalid', 'password' => 'password-1', 'password_confirmation' => 'password-1',
+        ])->assertJsonValidationErrorFor('email');
+        $this->assertDatabaseCount('users', 0);
+    }
 }

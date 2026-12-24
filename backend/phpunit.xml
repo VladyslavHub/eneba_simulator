@@ -33,5 +33,6 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
             <env name="AUTH_TIMEBOX_DURATION" value="200000"/>
+        <env name="AUTH_CHECK_EMAIL_DOMAIN" value="false"/>
     </php>
 </phpunit>
