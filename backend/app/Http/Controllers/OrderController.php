@@ -11,14 +11,13 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
     private const MAX_PER_OFFER = 5;
 
-    // Payment is simulated, so without these one free account could "buy" the whole shop.
+    // The money is free demo money, so without these one account could "buy" the whole shop.
     private const MAX_PER_ORDER = 10;
 
     private const MAX_PAID_PER_DAY = 20;
@@ -69,28 +68,43 @@ class OrderController extends Controller
         return $this->orderResponse($order, 201);
     }
 
-    /** Simulated payment: the buyer chooses whether it succeeds. */
+    /** Pays from the buyer's balance. */
     public function pay(Request $request, string $id): JsonResponse
     {
-        $outcome = $request->validate(['outcome' => ['required', Rule::in(['success', 'decline'])]])['outcome'];
+        // A page loaded before this change sends an outcome. Its "decline" button must not charge.
+        $request->validate(['outcome' => 'prohibited']);
 
-        $order = DB::transaction(function () use ($request, $id, $outcome) {
+        $order = DB::transaction(function () use ($request, $id) {
             // The same lock as in checkout, taken first in both: payments and checkouts of one
-            // account run one at a time, so the daily limit cannot be passed by a race.
+            // account run one at a time, so the daily limit and the balance cannot be passed by a race.
             $user = User::lockForUpdate()->findOrFail($request->user()->id);
             // A second payment of the same order waits here, then sees it is no longer pending.
             $order = $user->orders()->lockForUpdate()->findOrFail($id);
             $this->abortUnlessPayable($order);
 
             $keys = $this->lockHeldKeys($order);
+            $this->abortIfOverDailyLimit($user, (int) $order->items()->sum('quantity'));
+            abort_if($user->balance_cents < $order->total_cents, 409, 'Not enough balance. Top up and try again.');
 
-            if ($outcome === 'success') {
-                $this->abortIfOverDailyLimit($user, (int) $order->items()->sum('quantity'));
-                DigitalKey::whereKey($keys)->update(['status' => 'sold', 'reserved_until' => null]);
-                $order->forceFill(['status' => 'paid'])->save();
-            } else {
-                $this->release($order);
-            }
+            $user->decrement('balance_cents', $order->total_cents);
+            DigitalKey::whereKey($keys)->update(['status' => 'sold', 'reserved_until' => null]);
+            $order->forceFill(['status' => 'paid'])->save();
+
+            return $order;
+        });
+
+        return $this->orderResponse($order);
+    }
+
+    /** Cancels an unpaid order and puts its keys back on sale. */
+    public function cancel(Request $request, string $id): JsonResponse
+    {
+        $order = DB::transaction(function () use ($request, $id) {
+            // Locked like a payment, so an order cannot be paid and cancelled at once.
+            $user = User::lockForUpdate()->findOrFail($request->user()->id);
+            $order = $user->orders()->lockForUpdate()->findOrFail($id);
+            abort_if($order->status !== 'pending', 409, 'This order can no longer be cancelled.');
+            $this->release($order);
 
             return $order;
         });

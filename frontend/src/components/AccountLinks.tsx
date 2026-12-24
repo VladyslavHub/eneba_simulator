@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ApiError, apiPost } from '../api/client'
 import { useUser } from '../auth'
+import { formatPrice } from '../format'
 
 export default function AccountLinks() {
   const user = useUser()
@@ -44,6 +45,9 @@ export default function AccountLinks() {
         {icon}
         {/* Cut short, so a long name cannot push the header off a phone screen. */}
         <span className="max-w-32 truncate">{user.data.name}</span>
+      </Link>
+      <Link to="/account" title="Your demo money balance" className="font-semibold hover:text-accent">
+        {formatPrice(user.data.balance_cents)}
       </Link>
       <Link to="/orders" className="font-semibold hover:text-accent">
         Orders

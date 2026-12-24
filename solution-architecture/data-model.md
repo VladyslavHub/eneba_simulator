@@ -21,6 +21,7 @@ erDiagram
         string email
         string password
         datetime email_verified_at "null until verified"
+        int balance_cents "demo money, never negative"
     }
     PRODUCT {
         string name

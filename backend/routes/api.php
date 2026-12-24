@@ -42,6 +42,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/user', [AuthController::class, 'updateName'])->middleware('throttle:60,1');
+    Route::post('/user/top-up', [AuthController::class, 'topUp'])->middleware('throttle:top-up');
     Route::post('/user/password', [AuthController::class, 'changePassword'])->middleware('throttle:change-password');
 
     Route::get('/wishlist', [MyProductController::class, 'wishlist']);
@@ -54,4 +55,5 @@ Route::middleware('auth:sanctum')->group(function () {
     // Longer numbers do not fit the id column.
     Route::get('/orders/{id}', [OrderController::class, 'show'])->where('id', '[0-9]{1,18}');
     Route::post('/orders/{id}/pay', [OrderController::class, 'pay'])->where('id', '[0-9]{1,18}')->middleware('throttle:orders');
+    Route::post('/orders/{id}/cancel', [OrderController::class, 'cancel'])->where('id', '[0-9]{1,18}')->middleware('throttle:orders');
 });

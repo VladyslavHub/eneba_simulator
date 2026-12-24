@@ -68,7 +68,8 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by('minute:'.$request->user()->id),
             Limit::perDay(30)->by('day:'.$request->user()->id),
         ]);
-        // Creating and paying orders, counted separately.
+        RateLimiter::for('top-up', fn (Request $request) => Limit::perMinute(10)->by($request->user()->id));
+        // Creating, paying and cancelling orders, counted separately.
         RateLimiter::for('orders', fn (Request $request) => Limit::perMinute(10)
             ->by($request->route()->uri().'|'.$request->user()->id));
     }

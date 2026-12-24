@@ -1,7 +1,7 @@
 /** Shapes of the account, cart and order API responses. All prices are in cents. */
 import type { Product } from './products'
 
-export type User = { id: number; name: string; email: string; email_verified: boolean }
+export type User = { id: number; name: string; email: string; email_verified: boolean; balance_cents: number }
 
 type OfferProduct = Pick<Product, 'name' | 'slug' | 'cover_image' | 'platform' | 'region'>
 

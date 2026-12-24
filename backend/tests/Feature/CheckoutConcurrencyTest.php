@@ -32,7 +32,7 @@ class CheckoutConcurrencyTest extends CheckoutTestCase
     public function test_two_simultaneous_buyers_never_get_the_same_key(): void
     {
         $offer = $this->offer(3);
-        [$first, $second] = User::factory(2)->create();
+        [$first, $second] = [$this->buyer(), $this->buyer()];
 
         DB::beginTransaction();
         $this->actingAs($first)->postJson('/api/orders', $this->cart($offer, 2))->assertCreated();
@@ -50,22 +50,22 @@ class CheckoutConcurrencyTest extends CheckoutTestCase
         $this->assertSame([$first->id => 2, $second->id => 1], $held->sortKeys()->all());
     }
 
-    public function test_an_order_being_paid_cannot_be_paid_a_second_time(): void
+    public function test_an_order_being_paid_cannot_be_cancelled(): void
     {
         $offer = $this->offer(1);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->buyer());
         $id = $this->postJson('/api/orders', $this->cart($offer))->json('data.id');
 
         DB::beginTransaction();
-        $this->postJson("/api/orders/{$id}/pay", ['outcome' => 'success'])->assertOk();
+        $this->postJson("/api/orders/{$id}/pay")->assertOk();
 
         DB::setDefaultConnection('second');
         // Loaded again, because a model keeps querying the connection it came from.
         $this->actingAs(User::sole());
         $this->withoutExceptionHandling();
         try {
-            $this->postJson("/api/orders/{$id}/pay", ['outcome' => 'decline']);
-            $this->fail('The second payment did not wait for the first.');
+            $this->postJson("/api/orders/{$id}/cancel");
+            $this->fail('The cancel did not wait for the payment.');
         } catch (QueryException $e) {
             $this->assertStringContainsString('lock timeout', $e->getMessage());
         }
@@ -73,5 +73,30 @@ class CheckoutConcurrencyTest extends CheckoutTestCase
         DB::setDefaultConnection('pgsql');
         DB::commit();
         $this->assertSame('paid', Order::find($id)->status);
+        $this->assertSame(99_000, User::sole()->balance_cents);
+    }
+
+    public function test_a_top_up_waits_for_a_payment_in_progress(): void
+    {
+        $offer = $this->offer(1);
+        $this->actingAs($this->buyer(1000));
+        $id = $this->postJson('/api/orders', $this->cart($offer))->json('data.id');
+
+        DB::beginTransaction();
+        $this->postJson("/api/orders/{$id}/pay")->assertOk();
+
+        DB::setDefaultConnection('second');
+        $this->actingAs(User::sole());
+        $this->withoutExceptionHandling();
+        try {
+            $this->postJson('/api/user/top-up', ['amount' => 5]);
+            $this->fail('The top-up did not wait for the payment.');
+        } catch (QueryException $e) {
+            $this->assertStringContainsString('lock timeout', $e->getMessage());
+        }
+
+        DB::setDefaultConnection('pgsql');
+        DB::commit();
+        $this->assertSame(0, User::sole()->balance_cents);
     }
 }

@@ -16,7 +16,7 @@ class CheckoutTest extends CheckoutTestCase
     public function test_buying_reserves_then_pays_and_shows_codes_only_when_paid(): void
     {
         $offer = $this->offer(3, price: 700);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->buyer());
 
         $response = $this->postJson('/api/orders', $this->cart($offer, 2))
             ->assertCreated()
@@ -29,7 +29,7 @@ class CheckoutTest extends CheckoutTestCase
         $this->assertStringNotContainsString('CODE-', $this->getJson('/api/orders')->getContent());
         $this->assertStringNotContainsString('CODE-', $this->getJson("/api/orders/{$id}")->getContent());
 
-        $this->postJson("/api/orders/{$id}/pay", ['outcome' => 'success'])
+        $this->postJson("/api/orders/{$id}/pay")
             ->assertOk()
             ->assertJsonPath('data.status', 'paid')
             ->assertJsonPath('data.expires_at', null)
@@ -38,26 +38,44 @@ class CheckoutTest extends CheckoutTestCase
         $this->getJson("/api/orders/{$id}")->assertJsonCount(2, 'data.items.0.keys');
     }
 
+    public function test_paying_needs_enough_balance_and_takes_the_total_from_it(): void
+    {
+        $offer = $this->offer(2, price: 700);
+        $user = $this->buyer(1399);
+        $this->actingAs($user);
+        $id = $this->postJson('/api/orders', $this->cart($offer, 2))->json('data.id');
+
+        $this->postJson("/api/orders/{$id}/pay")->assertConflict()
+            ->assertJsonPath('message', 'Not enough balance. Top up and try again.');
+        $this->assertSame(1399, $user->refresh()->balance_cents);
+        $this->assertSame('pending', Order::find($id)->status);
+        $this->assertSame(2, DigitalKey::where('status', 'reserved')->count());
+
+        $this->postJson('/api/user/top-up', ['amount' => '0.01'])->assertOk();
+        $this->postJson("/api/orders/{$id}/pay")->assertOk()->assertJsonPath('data.status', 'paid');
+        $this->assertSame(0, $user->refresh()->balance_cents);
+    }
+
     public function test_keys_held_or_sold_cannot_be_bought_again(): void
     {
         $offer = $this->offer(2);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->buyer());
         $id = $this->postJson('/api/orders', $this->cart($offer, 2))->json('data.id');
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->buyer())
             ->postJson('/api/orders', $this->cart($offer))
             ->assertConflict()
             ->assertJsonPath('offer_id', $offer->id)
             ->assertJsonPath('available', 0);
 
-        $this->actingAs(Order::find($id)->user)->postJson("/api/orders/{$id}/pay", ['outcome' => 'success'])->assertOk();
-        $this->actingAs(User::factory()->create())->postJson('/api/orders', $this->cart($offer))->assertConflict();
+        $this->actingAs(Order::find($id)->user)->postJson("/api/orders/{$id}/pay")->assertOk();
+        $this->actingAs($this->buyer())->postJson('/api/orders', $this->cart($offer))->assertConflict();
     }
 
     public function test_one_short_line_reserves_nothing_and_keeps_the_earlier_order(): void
     {
         [$first, $second] = [$this->offer(2), $this->offer(1)];
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->buyer());
         $earlier = $this->postJson('/api/orders', $this->cart($second))->json('data.id');
 
         $this->postJson('/api/orders', ['items' => [
@@ -73,72 +91,75 @@ class CheckoutTest extends CheckoutTestCase
     public function test_expired_reservation_cannot_be_paid_and_is_taken_over(): void
     {
         $offer = $this->offer(1);
-        $first = User::factory()->create();
-        $second = User::factory()->create();
+        $first = $this->buyer();
+        $second = $this->buyer();
         $old = $this->actingAs($first)->postJson('/api/orders', $this->cart($offer))->json('data.id');
 
         $this->travel(11)->minutes();
-        $this->postJson("/api/orders/{$old}/pay", ['outcome' => 'success'])->assertConflict();
+        $this->postJson("/api/orders/{$old}/pay")->assertConflict();
 
         $new = $this->actingAs($second)->postJson('/api/orders', $this->cart($offer))->assertCreated()->json('data.id');
-        $this->actingAs($first)->postJson("/api/orders/{$old}/pay", ['outcome' => 'success'])->assertConflict();
+        $this->actingAs($first)->postJson("/api/orders/{$old}/pay")->assertConflict();
         // Releasing the old order must not free the key that now belongs to someone else.
         $this->postJson('/api/orders', $this->cart($this->offer(1)))->assertCreated();
         $this->assertSame('failed', Order::find($old)->status);
 
-        $this->actingAs($second)->postJson("/api/orders/{$new}/pay", ['outcome' => 'success'])
+        $this->actingAs($second)->postJson("/api/orders/{$new}/pay")
             ->assertOk()->assertJsonCount(1, 'data.items.0.keys');
     }
 
     public function test_pay_checks_that_the_keys_are_still_held_by_the_order(): void
     {
         $offer = $this->offer(2);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->buyer());
         $id = $this->postJson('/api/orders', $this->cart($offer, 2))->json('data.id');
         DigitalKey::orderBy('id')->first()->forceFill(['status' => 'free', 'order_item_id' => null])->save();
 
-        $this->postJson("/api/orders/{$id}/pay", ['outcome' => 'success'])->assertConflict();
+        $this->postJson("/api/orders/{$id}/pay")->assertConflict();
         $this->assertSame(0, DigitalKey::where('status', 'sold')->count());
     }
 
-    public function test_an_order_is_paid_or_declined_only_once_and_decline_releases_the_keys(): void
+    public function test_an_order_is_paid_or_cancelled_only_once_and_cancel_releases_the_keys(): void
     {
         $offer = $this->offer(1);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->buyer());
 
-        $declined = $this->postJson('/api/orders', $this->cart($offer))->json('data.id');
-        $this->postJson("/api/orders/{$declined}/pay", ['outcome' => 'decline'])
+        $cancelled = $this->postJson('/api/orders', $this->cart($offer))->json('data.id');
+        $this->postJson("/api/orders/{$cancelled}/cancel")
             ->assertOk()->assertJsonPath('data.status', 'failed')->assertJsonPath('data.items.0.keys', []);
         $this->assertSame(1, DigitalKey::available()->count());
-        $this->postJson("/api/orders/{$declined}/pay", ['outcome' => 'success'])->assertConflict();
+        $this->postJson("/api/orders/{$cancelled}/pay")->assertConflict();
 
         $paid = $this->postJson('/api/orders', $this->cart($offer))->json('data.id');
-        $this->postJson("/api/orders/{$paid}/pay", ['outcome' => 'success'])->assertOk();
-        $this->postJson("/api/orders/{$paid}/pay", ['outcome' => 'success'])->assertConflict();
-        $this->postJson("/api/orders/{$paid}/pay", ['outcome' => 'decline'])->assertConflict();
+        $this->postJson("/api/orders/{$paid}/pay")->assertOk();
+        $this->postJson("/api/orders/{$paid}/pay")->assertConflict();
+        $this->postJson("/api/orders/{$paid}/cancel")->assertConflict();
         $this->assertSame('sold', DigitalKey::first()->status);
+        // Charged for the one paid order, once.
+        $this->assertSame(99_000, User::sole()->balance_cents);
     }
 
     public function test_a_new_order_releases_the_earlier_pending_one(): void
     {
         $offer = $this->offer(2);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->buyer());
         $first = $this->postJson('/api/orders', $this->cart($offer, 2))->json('data.id');
         $second = $this->postJson('/api/orders', $this->cart($offer, 2))->assertCreated()->json('data.id');
 
         $this->assertSame('failed', Order::find($first)->status);
-        $this->postJson("/api/orders/{$first}/pay", ['outcome' => 'success'])->assertConflict();
+        $this->postJson("/api/orders/{$first}/pay")->assertConflict();
         $this->assertSame([$second, $first], $this->getJson('/api/orders')->json('data.*.id'));
     }
 
     public function test_other_users_orders_are_not_found(): void
     {
         $offer = $this->offer(1);
-        $id = $this->actingAs(User::factory()->create())->postJson('/api/orders', $this->cart($offer))->json('data.id');
+        $id = $this->actingAs($this->buyer())->postJson('/api/orders', $this->cart($offer))->json('data.id');
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->buyer());
         $this->getJson("/api/orders/{$id}")->assertNotFound()->assertExactJson(['message' => 'Not found.']);
-        $this->postJson("/api/orders/{$id}/pay", ['outcome' => 'success'])->assertNotFound();
+        $this->postJson("/api/orders/{$id}/pay")->assertNotFound();
+        $this->postJson("/api/orders/{$id}/cancel")->assertNotFound();
         $this->getJson('/api/orders')->assertExactJson(['data' => []]);
         $this->getJson('/api/orders/99999999999999999999')->assertNotFound();
         $this->assertSame('pending', Order::find($id)->status);
@@ -149,7 +170,7 @@ class CheckoutTest extends CheckoutTestCase
         $offer = $this->offer(5);
         // More requests than the rate limit allows in a minute.
         $this->withoutMiddleware(ThrottleRequests::class);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->buyer());
         $line = fn (mixed $quantity, mixed $id = null) => ['offer_id' => $id ?? $offer->id, 'quantity' => $quantity];
 
         $this->postJson('/api/orders', ['items' => [$line(2), $line(1)]])
@@ -161,13 +182,15 @@ class CheckoutTest extends CheckoutTestCase
         ] as $items) {
             $this->postJson('/api/orders', ['items' => $items])->assertUnprocessable();
         }
-        $this->postJson('/api/orders/'.Order::first()->id.'/pay', ['outcome' => 'maybe'])->assertUnprocessable();
+        // What the removed "decline" button sent: it must not pay.
+        $this->postJson('/api/orders/'.Order::first()->id.'/pay', ['outcome' => 'decline'])->assertUnprocessable();
+        $this->assertSame('pending', Order::first()->status);
     }
 
     public function test_the_same_offer_written_two_ways_is_not_a_server_error(): void
     {
         $offer = $this->offer(5);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->buyer());
 
         // "+7" passes the integer rule, but PHP keeps it apart from 7 as an array key.
         $response = $this->postJson('/api/orders', ['items' => [
@@ -181,7 +204,7 @@ class CheckoutTest extends CheckoutTestCase
     public function test_an_order_holds_at_most_ten_keys(): void
     {
         [$a, $b, $c] = [$this->offer(5), $this->offer(5), $this->offer(5)];
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->buyer());
         $line = fn (Offer $offer, int $quantity) => ['offer_id' => $offer->id, 'quantity' => $quantity];
 
         $this->postJson('/api/orders', ['items' => [$line($a, 5), $line($b, 5), $line($c, 1)]])
@@ -192,11 +215,11 @@ class CheckoutTest extends CheckoutTestCase
     public function test_an_account_buys_at_most_twenty_keys_in_a_day(): void
     {
         $offers = [$this->offer(5), $this->offer(5), $this->offer(5), $this->offer(5), $this->offer(5)];
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->buyer());
         $buy = function (array $offers) {
             $items = array_map(fn (Offer $offer) => ['offer_id' => $offer->id, 'quantity' => 5], $offers);
             $id = $this->postJson('/api/orders', ['items' => $items])->assertCreated()->json('data.id');
-            $this->postJson("/api/orders/{$id}/pay", ['outcome' => 'success'])->assertOk();
+            $this->postJson("/api/orders/{$id}/pay")->assertOk();
         };
 
         $buy([$offers[0], $offers[1]]);
@@ -212,27 +235,27 @@ class CheckoutTest extends CheckoutTestCase
     public function test_the_daily_limit_is_checked_again_when_paying(): void
     {
         $offer = $this->offer(1);
-        $user = User::factory()->create();
+        $user = $this->buyer();
         $id = $this->actingAs($user)->postJson('/api/orders', $this->cart($offer))->json('data.id');
         // Not reachable through the API, which keeps one pending order per account.
         $paid = $user->orders()->forceCreate(['status' => 'paid', 'total_cents' => 1]);
         $paid->items()->forceCreate(['offer_id' => $offer->id, 'quantity' => 20, 'price_cents' => 1]);
 
-        $this->postJson("/api/orders/{$id}/pay", ['outcome' => 'success'])->assertConflict();
+        $this->postJson("/api/orders/{$id}/pay")->assertConflict();
         $this->assertSame('pending', Order::find($id)->status);
-        $this->postJson("/api/orders/{$id}/pay", ['outcome' => 'decline'])->assertOk();
+        $this->postJson("/api/orders/{$id}/cancel")->assertOk();
     }
 
     public function test_creating_and_paying_orders_are_rate_limited_per_account(): void
     {
-        $this->actingAs(User::factory()->create());
-        foreach (['/api/orders', '/api/orders/1/pay'] as $url) {
+        $this->actingAs($this->buyer());
+        foreach (['/api/orders', '/api/orders/1/pay', '/api/orders/1/cancel'] as $url) {
             foreach (range(1, 10) as $i) {
                 $this->assertNotSame(429, $this->postJson($url)->status());
             }
             $this->postJson($url)->assertTooManyRequests();
         }
-        $this->actingAs(User::factory()->create())->postJson('/api/orders')->assertUnprocessable();
+        $this->actingAs($this->buyer())->postJson('/api/orders')->assertUnprocessable();
     }
 
     public function test_cart_offers_show_current_price_and_stock(): void

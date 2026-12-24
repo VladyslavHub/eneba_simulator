@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError, apiGet, apiPost, errorText } from '../api/client'
 import { isExpired, type Order } from '../api/shop'
+import { useUser } from '../auth'
 import { removeBought } from '../cart'
 import CopyButton from '../components/CopyButton.tsx'
 import { ErrorMessage, Loading } from '../components/Status.tsx'
@@ -18,15 +19,21 @@ export default function OrderPage() {
     queryFn: ({ signal }) => apiGet<{ data: Order }>(`/orders/${encodeURIComponent(id)}`, signal),
   })
 
-  const pay = useMutation({
-    mutationFn: (outcome: 'success' | 'decline') =>
-      apiPost<{ data: Order }>(`/orders/${encodeURIComponent(id)}/pay`, { outcome }),
+  const user = useUser().data
+
+  // Paying and cancelling are the same kind of request: both answer with the updated order.
+  const act = useMutation({
+    mutationFn: (action: 'pay' | 'cancel') => apiPost<{ data: Order }>(`/orders/${encodeURIComponent(id)}/${action}`),
     onSuccess: (response) => {
       if (response.data.status === 'paid') removeBought(response.data.items)
       queryClient.setQueryData(['orders', id], response)
+      queryClient.invalidateQueries({ queryKey: ['user'] }) // the balance has changed
     },
-    // For example expired, or already paid in another tab: show what the server has now.
-    onError: () => queryClient.invalidateQueries({ queryKey: ['orders', id] }),
+    // For example expired, already paid in another tab, or less money than shown: ask the server again.
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ['orders', id] })
+      queryClient.invalidateQueries({ queryKey: ['user'] })
+    },
   })
 
   // Re-render every second while the countdown is running.
@@ -48,6 +55,9 @@ export default function OrderPage() {
   const { status, items, total_cents, expires_at } = order.data.data
   const expired = isExpired(order.data.data, now)
   const secondsLeft = Math.max(0, Math.ceil((Date.parse(expires_at ?? '') - now) / 1000)) || 0
+
+  const balance = user?.balance_cents ?? 0
+  const shortfall = Math.max(0, total_cents - balance)
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -101,8 +111,19 @@ export default function OrderPage() {
 
       {status === 'pending' && !expired && (
         <section className="rounded-lg bg-panel p-4">
-          <h2 className="text-xl font-bold">Simulated payment</h2>
-          <p className="text-sm text-muted">This is a demo. No real money is taken and no card is needed.</p>
+          <h2 className="text-xl font-bold">Payment</h2>
+          <p className="text-sm text-muted">This is a demo. You pay with demo money, and no card is needed.</p>
+          <p className="mt-3">
+            Your balance: <span className="font-bold">{formatPrice(balance)}</span>
+          </p>
+          {shortfall > 0 && (
+            <p className="font-bold text-accent">
+              You need {formatPrice(shortfall)} more.{' '}
+              <Link to={`/account?next=/orders/${order.data.data.id}`} className="underline">
+                Top up and come back
+              </Link>
+            </p>
+          )}
           {expires_at && (
             <p className="my-3">
               Your keys are held for{' '}
@@ -111,27 +132,22 @@ export default function OrderPage() {
               </span>
             </p>
           )}
-          {pay.isError && (
+          {act.isError && (
             <p role="alert" className="mb-3 font-bold text-accent">
-              {errorText(pay.error)}
+              {errorText(act.error)}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={pay.isPending}
-              onClick={() => pay.mutate('success')}
-              className="btn"
+              disabled={act.isPending || shortfall > 0}
+              onClick={() => act.mutate('pay')}
+              className="btn disabled:opacity-50"
             >
-              Simulate successful payment
+              Pay with balance
             </button>
-            <button
-              type="button"
-              disabled={pay.isPending}
-              onClick={() => pay.mutate('decline')}
-              className="btn-outline"
-            >
-              Simulate declined payment
+            <button type="button" disabled={act.isPending} onClick={() => act.mutate('cancel')} className="btn-outline">
+              Cancel order
             </button>
           </div>
         </section>
