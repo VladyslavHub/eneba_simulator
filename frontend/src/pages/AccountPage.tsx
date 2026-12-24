@@ -27,7 +27,7 @@ export default function AccountPage() {
       </nav>
       <Balance user={user} />
       <Details user={user} />
-      <ChangePassword />
+      <ChangePassword email={user.email} />
     </div>
   )
 }
@@ -121,7 +121,9 @@ function Details({ user }: { user: User }) {
   )
 }
 
-function ChangePassword() {
+function ChangePassword({ email }: { email: string }) {
+  // For someone who forgot the current password: only the owner of the mailbox can use the link.
+  const sendLink = useMutation({ mutationFn: () => apiPost('/forgot-password', { email }) })
   const change = useMutation({ mutationFn: (body: object) => apiPost('/user/password', body) })
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -159,6 +161,20 @@ function ChangePassword() {
           {change.isPending ? 'Please wait…' : 'Change password'}
         </button>
       </form>
+      <p className="mt-4 mb-2 text-sm">Forgot your current password? We can email you a link to set a new one.</p>
+      <button type="button" onClick={() => sendLink.mutate()} disabled={sendLink.isPending || sendLink.isSuccess} className="btn-outline w-full">
+        {sendLink.isPending ? 'Please wait…' : 'Email me a reset link'}
+      </button>
+      {sendLink.isSuccess && (
+        <p role="status" className="mt-2 text-sm font-bold">
+          Link sent. Check your inbox and spam folder.
+        </p>
+      )}
+      {sendLink.isError && (
+        <p role="alert" className="mt-2 text-sm font-bold text-accent">
+          {errorText(sendLink.error)}
+        </p>
+      )}
     </section>
   )
 }
