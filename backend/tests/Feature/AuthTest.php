@@ -25,7 +25,7 @@ class AuthTest extends TestCase
     {
         $this->postJson('/api/register', self::ACCOUNT)
             ->assertCreated()
-            ->assertExactJson(['data' => ['id' => User::first()->id, 'name' => 'Ann', 'email' => 'ann@example.com', 'email_verified' => false]]);
+            ->assertExactJson(['data' => ['id' => User::first()->id, 'name' => 'Ann', 'email' => 'ann@example.com', 'balance_cents' => 0, 'email_verified' => false]]);
         $this->getJson('/api/user')->assertOk()->assertJsonPath('data.email', 'ann@example.com');
 
         $this->postJson('/api/logout')->assertNoContent();

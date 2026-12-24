@@ -60,11 +60,11 @@ Compare price, rating and stock on one page. Below the offers are redeem steps, 
 ### Checkout that never sells a key twice
 
 <p align="center">
-  <img src="docs/images/checkout.webp" width="435" alt="Unpaid order with a 10-minute countdown and buttons to simulate a successful or declined payment">
+  <img src="docs/images/checkout.webp" width="435" alt="Unpaid order with a 10-minute countdown">
   <img src="docs/images/keys.webp" width="435" alt="Paid order showing a digital key for each product with a copy button">
 </p>
 
-Checkout reserves your keys for 10 minutes. Pay, and they appear at once. Decline, and they go back on sale. Signed-in buyers can find past orders and keys in their order history.
+Checkout reserves your keys for 10 minutes. Pay from your balance, and they appear at once. Cancel, and they go back on sale. The balance is demo money: top it up for free on the account page. Signed-in buyers can find past orders and keys in their order history.
 
 ### Wishlist, likes and dislikes
 
@@ -76,7 +76,7 @@ Sign-up sends a link to a page with a "Confirm my email" button (opening the lin
 
 ### Account page
 
-The name in the header opens the account page: change your name or password, see whether your email is verified, and open your orders and wishlist. A new password signs out your other devices.
+The name in the header opens the account page: top up your demo balance, change your name or password, see whether your email is verified, and open your orders and wishlist. A new password signs out your other devices.
 
 ### A homepage run by the server
 
@@ -176,7 +176,7 @@ The setup uses free plans: Vercel for the frontend, Render for the API, Aiven fo
 
 ## Known limits
 
-- **Payment is simulated:** the buyer picks success or decline.
+- **Payment is simulated:** orders are paid with free demo money. There is no transaction history and no refunds.
 - **Purchase limits are per account only** (10 keys an order, 20 a day), so someone with many accounts can still empty the shop.
 - **Visitors can share an IP address** behind the hosting proxies, so limits by address can affect other people. Someone who knows an email can block its sign-in for a minute, and if all visitors share one address, a flood of requests could block sign-in, sign-up and password reset for everyone.
 - **Vote totals can still be inflated** by someone with many mailboxes (or aliases of one), because verification only proves that an address can be read.

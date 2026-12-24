@@ -21,12 +21,13 @@ Diagrams are in [solution-architecture](../solution-architecture/README.md).
 | Similar products, recently viewed, redeem steps | Not required, small additions | Similar products share the type and genre and are in stock. Recently viewed is kept in the browser. Redeem steps are fixed text per platform | Built |
 | Gift cards, software, subscriptions | Not required, added to resemble eneba.com | A product type on each product, with a store filter. All are delivered as codes, so checkout is unchanged. Top-ups, mobile recharge, eSIM and accounts are left out: each needs a different delivery | Built |
 | Developers | Not required, small addition | Each game has an invented developer. Search matches it, the store filters by it and the product page links to it | Built |
-| Checkout | Cart, payment, receive the digital key | Keys are reserved with row locking so none is sold twice | Built |
+| Checkout | Cart, payment, receive the digital key | Keys are reserved with row locking so none is sold twice. Paid from a demo-money balance | Built |
+| Demo balance | Not required, small addition | Free top-ups on the account page, spent when an order is paid | Built |
 | Authentication | Sign up, sign in, checkout and order history only for signed-in users | Laravel Sanctum | Built |
 | Wishlist | Not required, small addition | Signed-in users save products and see them on their own page | Built |
 | Likes and dislikes | Not required, small addition | One vote per user and product, totals and share of likes shown to everyone | Built |
 | Email verification | Not required, small addition | Sign-up sends a signed link to a page with a confirm button. Only voting needs a verified address | Built |
-| Account page | Not required, small addition | Change the name or password, see the email and whether it is verified, open orders and wishlist. No email change and no wallet or balance | Built |
+| Account page | Not required, small addition | Change the name or password, see the email and whether it is verified, open orders and wishlist, top up the demo balance. No email change | Built |
 | Password reset | Not required, small addition | "Forgot password?" emails a one-time link, using Laravel's password broker | Built |
 | Eneba styling | Colors, typography, spacing and components follow eneba.com on every screen | Tailwind CSS with shared design values, own name "Keynest" and no Eneba logo or artwork | Built |
 
@@ -50,6 +51,7 @@ The database tables and seed data behind these features are built (`php artisan 
 | Seller dashboard, admin panel | Not asked for. Products, sellers and keys come from a seed script (code that fills the database with sample data) |
 | Written reviews | Not asked for, and time is better spent on checkout and search |
 | Real or test-mode payment provider | Simulated payment is allowed, see below |
+| Transaction history, welcome bonus, refunds | The balance is demo money and paid orders already show what was bought |
 
 ## Deliverables
 
@@ -61,7 +63,7 @@ The database tables and seed data behind these features are built (`php artisan 
 
 | Decision | Choice | Tradeoff |
 |---|---|---|
-| Payment | Simulated: the buyer picks "success" or "decline" | We still build reserve, pay and release, without learning Stripe and its webhooks. It looks less realistic |
+| Payment | Simulated: free demo money is added to an account balance, and paying takes the total from it | We still build reserve, pay and release, plus a balance that cannot be overspent, without learning Stripe and its webhooks. No real money moves |
 | Cart | Kept in the browser (localStorage) | Visitors can fill it before signing in and no cart tables or endpoints are needed. It does not follow the user to another device. Prices and stock still come from the database at checkout |
 | Sign-in | Sanctum cookie sessions, with a Vercel rewrite so the frontend and API share one domain | Scripts on the page cannot read the cookie. Needs CSRF protection (proof that a request came from our own page) and more configuration than a token |
 | Reservation | A key is held for 10 minutes. No background job: an expired reservation counts as free at the next purchase | Works on sleeping free hosting. Expired rows keep the "reserved" status until reused |
@@ -78,7 +80,8 @@ The database tables and seed data behind these features are built (`php artisan 
 - **Password reset:** the answer is the same whether or not the account exists, and the email is sent after the answer. The link works once, for 60 minutes, and a new one can be sent once a minute. A reset signs out the account's other sessions and marks the email verified. Requests are limited to 3 an hour and 5 a day per email and 30 a minute per IP address; submitting a new password to 5 a minute per email and 60 per IP address.
 - **Wishlist:** a heart button on the product page, and a page listing saved products, newest first. Signed-out clicks go to sign-in and back.
 - **Likes and dislikes:** a signed-in user with a verified email, with or without a purchase, has at most one vote per product and can switch it or take it back. The product page shows both counts and the percentage liked, or "No votes yet". Nobody can see who voted. Database constraints keep one row per user and product, and each change states the wanted result, so a repeated request changes nothing.
-- **Checkout:** at most 10 keys in one order (5 per offer), and at most 20 paid keys per account in 24 hours, because payment is simulated and one account could otherwise empty the shop. Creating and paying orders are each limited to 10 per minute per account. All lines are reserved or none. A new checkout releases the buyer's earlier pending order. An expired order stays "pending" but cannot be paid.
+- **Checkout:** at most 10 keys in one order (5 per offer), and at most 20 paid keys per account in 24 hours, because the money is free and one account could otherwise empty the shop. Creating, paying and cancelling orders are each limited to 10 per minute per account. All lines are reserved or none. A new checkout releases the buyer's earlier pending order. An expired order stays "pending" but cannot be paid. A pending order can be cancelled, which releases its keys.
+- **Demo balance:** starts at 0. A top-up adds 0.01 to 500 EUR, the balance holds at most 10000 EUR, and top-ups are limited to 10 a minute per account. Paying takes the order total from the balance in the same transaction that sells the keys. With too little money nothing changes, the order stays pending, and the order page shows the shortfall and a link to top up and come back. The header shows the balance.
 - **Homepage:** four blocks. A banner from the database, genre shortcuts into the store with a Show all button, best sellers counted from paid orders (with seeded orders to start), and deals (offers in stock with a higher old price stored, biggest discount first). Each product block shows up to 8 products. A block that fails to load shows its own retry button, and the frontend skips block types it does not know.
 
 ## Build order

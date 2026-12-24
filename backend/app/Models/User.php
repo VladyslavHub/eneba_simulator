@@ -21,6 +21,10 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    // balance_cents is not fillable: only top-up and payment change it. The default here makes
+    // a just-created user report 0, as the database does.
+    protected $attributes = ['balance_cents' => 0];
+
     /**
      * Get the attributes that should be cast.
      *

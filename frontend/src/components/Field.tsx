@@ -1,4 +1,4 @@
-type Props = { name: string; label: string; type: string; autoComplete: string; error?: string; defaultValue?: string; readOnly?: boolean }
+type Props = { name: string; label: string; type: string; autoComplete: string; error?: string; defaultValue?: string; readOnly?: boolean; min?: string; max?: string; step?: string }
 
 /** A labelled input of the account forms, with its error message underneath. */
 export default function Field({ name, label, error, ...input }: Props) {

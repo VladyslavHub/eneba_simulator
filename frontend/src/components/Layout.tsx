@@ -83,7 +83,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="bg-bar px-4 py-6 text-center text-sm text-muted">
-        Keynest is a demo shop: the products are invented and payment is simulated.
+        Keynest is a demo shop: the products are invented and the money is demo money.
       </footer>
     </div>
   )

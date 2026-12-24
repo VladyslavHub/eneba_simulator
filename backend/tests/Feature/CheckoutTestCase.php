@@ -5,11 +5,18 @@ namespace Tests\Feature;
 use App\Models\Offer;
 use App\Models\Product;
 use App\Models\Seller;
+use App\Models\User;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 abstract class CheckoutTestCase extends TestCase
 {
+    /** A user with enough demo money for any test cart. */
+    protected function buyer(int $balance = 100_000): User
+    {
+        return User::factory()->create(['balance_cents' => $balance]);
+    }
+
     /** An offer with this many free keys. */
     protected function offer(int $keys, int $price = 1000): Offer
     {

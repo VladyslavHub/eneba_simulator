@@ -18,7 +18,7 @@ flowchart TB
         auth["Authentication, email verification,<br/>password reset (Sanctum cookie sessions)"]
         catalog["Catalog and search"]
         product["Product and offers"]
-        checkout["Checkout and orders"]
+        checkout["Checkout, orders<br/>and demo balance"]
         mine["Wishlist and votes"]
         homepage["Homepage layout<br/>(ordered list of blocks)"]
         banner[Banner service]
@@ -28,7 +28,6 @@ flowchart TB
     end
 
     db[("PostgreSQL<br/>with pg_trgm")]
-    payment["Simulated payment<br/>(success or decline)"]
     mail["Mailjet<br/>(email provider)"]
 
     visitor --> browse
@@ -57,7 +56,6 @@ flowchart TB
     best --> db
     deals --> db
     genres --> db
-    checkout --> payment
     auth -->|HTTPS API| mail
     mail -.->|email with a link| visitor
 ```

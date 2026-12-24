@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { SubmitEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ApiError, apiPost, errorText } from '../api/client'
 import type { User } from '../api/shop'
-import { useUser } from '../auth'
+import { safePath, useUser } from '../auth'
 import Field from '../components/Field.tsx'
 import ResendVerification from '../components/ResendVerification.tsx'
+import { formatPrice } from '../format'
 
 const fieldErrors = (error: unknown) => (error instanceof ApiError ? error.body.errors : undefined)
 
@@ -24,9 +25,57 @@ export default function AccountPage() {
           Wishlist
         </Link>
       </nav>
+      <Balance user={user} />
       <Details user={user} />
       <ChangePassword />
     </div>
+  )
+}
+
+/** Demo money: top up here, spend it on an order. */
+function Balance({ user }: { user: User }) {
+  const queryClient = useQueryClient()
+  const [params] = useSearchParams()
+  const topUp = useMutation({
+    mutationFn: (body: object) => apiPost<{ data: User }>('/user/top-up', body),
+    onSuccess: (response) => queryClient.setQueryData(['user'], response.data),
+  })
+
+  function onSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    topUp.mutate(Object.fromEntries(new FormData(form)), { onSuccess: () => form.reset() })
+  }
+
+  const errors = fieldErrors(topUp.error)
+
+  return (
+    <section className="space-y-4 rounded-lg bg-panel p-6">
+      <h2 className="text-xl font-bold">Balance: {formatPrice(user.balance_cents)}</h2>
+      <p className="text-sm text-muted">This is demo money. Topping up is free and no card is needed.</p>
+      <form onSubmit={onSubmit} className="space-y-4">
+        <Field name="amount" label="Amount in EUR" type="number" min="0.01" max="500" step="0.01" autoComplete="off" error={errors?.amount?.join(' ')} />
+        {topUp.isError && !errors && (
+          <p role="alert" className="text-sm font-bold text-accent">
+            {errorText(topUp.error)}
+          </p>
+        )}
+        {topUp.isSuccess && (
+          <p role="status" className="text-sm font-bold">
+            Money added.
+          </p>
+        )}
+        <button type="submit" disabled={topUp.isPending} className="btn w-full">
+          {topUp.isPending ? 'Please wait…' : 'Top up'}
+        </button>
+      </form>
+      {/* Set by the order page, so the buyer can come back to pay. */}
+      {params.has('next') && (
+        <Link to={safePath(params.get('next'))} className="block text-accent underline">
+          Back to your order
+        </Link>
+      )}
+    </section>
   )
 }
 

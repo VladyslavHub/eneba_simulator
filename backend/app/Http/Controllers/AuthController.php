@@ -24,6 +24,11 @@ class AuthController extends Controller
     // bcrypt ignores everything after 72 bytes.
     private const NEW_PASSWORD = ['bail', 'required', 'string', 'min:8', 'max:72', self::TEXT, 'confirmed'];
 
+    // Demo money, so the limits only keep the numbers sensible.
+    private const MAX_TOP_UP_EUROS = 500;
+
+    private const MAX_BALANCE_CENTS = 1_000_000;
+
     public function register(Request $request): JsonResponse
     {
         $this->requireSession($request);
@@ -94,6 +99,23 @@ class AuthController extends Controller
         $request->user()->update($request->validate(['name' => self::NAME]));
 
         return $this->userResponse($request->user());
+    }
+
+    /** Adds demo money to the balance. No real money is involved. */
+    public function topUp(Request $request): JsonResponse
+    {
+        $amount = $request->validate([
+            'amount' => ['bail', 'required', 'numeric', 'decimal:0,2', 'between:0.01,'.self::MAX_TOP_UP_EUROS],
+        ])['amount'];
+        $cents = (int) round($amount * 100);
+
+        // One UPDATE that both checks the limit and adds, so parallel top-ups cannot pass it together.
+        $added = User::whereKey($request->user()->id)
+            ->where('balance_cents', '<=', self::MAX_BALANCE_CENTS - $cents)
+            ->increment('balance_cents', $cents);
+        abort_if($added === 0, 409, 'Your balance can be at most €10,000.');
+
+        return $this->userResponse($request->user()->refresh());
     }
 
     public function changePassword(Request $request): Response
@@ -223,6 +245,6 @@ class AuthController extends Controller
 
     private function userResponse(User $user, int $status = 200): JsonResponse
     {
-        return response()->json(['data' => $user->only('id', 'name', 'email') + ['email_verified' => $user->hasVerifiedEmail()]], $status);
+        return response()->json(['data' => $user->only('id', 'name', 'email', 'balance_cents') + ['email_verified' => $user->hasVerifiedEmail()]], $status);
     }
 }
