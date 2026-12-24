@@ -20,6 +20,7 @@ erDiagram
         string name
         string email
         string password
+        datetime email_verified_at "null until verified"
     }
     PRODUCT {
         string name

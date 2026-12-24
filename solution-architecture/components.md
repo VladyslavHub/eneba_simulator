@@ -7,7 +7,7 @@ flowchart TB
     visitor([Visitor or buyer])
 
     subgraph frontend["Frontend: React and TypeScript"]
-        browse["Pages: store, product, sign-in,<br/>cart, orders, wishlist, header search"]
+        browse["Pages: store, product, sign-in, password reset,<br/>cart, orders, wishlist, header search"]
         pages["Homepage"]
         client[API client]
         cart[("Cart<br/>(browser localStorage)")]
@@ -15,7 +15,7 @@ flowchart TB
 
     subgraph backend["Backend: Laravel REST API"]
         health[Health check]
-        auth["Authentication<br/>(Sanctum cookie sessions)"]
+        auth["Authentication, email verification,<br/>password reset (Sanctum cookie sessions)"]
         catalog["Catalog and search"]
         product["Product and offers"]
         checkout["Checkout and orders"]
@@ -29,6 +29,7 @@ flowchart TB
 
     db[("PostgreSQL<br/>with pg_trgm")]
     payment["Simulated payment<br/>(success or decline)"]
+    mail["Mailjet<br/>(email provider)"]
 
     visitor --> browse
     visitor --> pages
@@ -57,6 +58,8 @@ flowchart TB
     deals --> db
     genres --> db
     checkout --> payment
+    auth -->|HTTPS API| mail
+    mail -.->|email with a link| visitor
 ```
 
 - **The frontend only displays data.** It calls the API and has no homepage content of its own.

@@ -4,6 +4,7 @@ import { Link, Navigate, useSearchParams } from 'react-router'
 import { ApiError, apiPost, errorText } from '../api/client'
 import type { User } from '../api/shop'
 import { safePath, setUser, useUser } from '../auth'
+import Field from '../components/Field.tsx'
 
 const FIELDS = {
   name: { label: 'Name', type: 'text', autoComplete: 'name' },
@@ -41,31 +42,23 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   return (
     <div className="mx-auto max-w-sm rounded-lg bg-panel p-6">
       <h1 className="mb-4 text-2xl font-bold">{isRegister ? 'Sign up' : 'Sign in'}</h1>
+      {params.has('reset') && (
+        <p role="status" className="mb-4 font-bold">
+          Password changed. Sign in with the new one.
+        </p>
+      )}
       <form onSubmit={onSubmit} className="space-y-4">
         {names.map((name) => {
           const { label, type, autoComplete } = FIELDS[name]
-          const error = errors?.[name]?.join(' ')
           return (
-            <div key={name}>
-              <label htmlFor={name} className="block text-sm font-bold">
-                {label}
-              </label>
-              <input
-                id={name}
-                name={name}
-                type={type}
-                autoComplete={isRegister && name === 'password' ? 'new-password' : autoComplete}
-                required
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? `${name}-error` : undefined}
-                className="mt-1 w-full border border-muted p-2"
-              />
-              {error && (
-                <p id={`${name}-error`} role="alert" className="mt-1 text-sm text-accent">
-                  {error}
-                </p>
-              )}
-            </div>
+            <Field
+              key={name}
+              name={name}
+              label={label}
+              type={type}
+              autoComplete={isRegister && name === 'password' ? 'new-password' : autoComplete}
+              error={errors?.[name]?.join(' ')}
+            />
           )
         })}
         {submit.isError && !errors && (
@@ -77,6 +70,13 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           {submit.isPending ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'}
         </button>
       </form>
+      {!isRegister && (
+        <p className="mt-4 text-sm">
+          <Link to="/forgot-password" className="text-accent underline">
+            Forgot password?
+          </Link>
+        </p>
+      )}
       <p className="mt-4 text-sm">
         {isRegister ? 'Already have an account?' : 'New here?'}{' '}
         <Link to={`/${isRegister ? 'login' : 'register'}?next=${encodeURIComponent(next)}`} className="text-accent underline">

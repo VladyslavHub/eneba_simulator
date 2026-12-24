@@ -68,7 +68,11 @@ Checkout reserves your keys for 10 minutes. Pay, and they appear at once. Declin
 
 ### Wishlist, likes and dislikes
 
-Signed-in buyers can save products to a wishlist and like or dislike them, one vote per product. Everyone sees the totals and the percentage liked, never who voted.
+Signed-in buyers can save products to a wishlist. Those who have verified their email can also like or dislike them, one vote per product. Everyone sees the totals and the percentage liked, never who voted.
+
+### Email verification and password reset
+
+Sign-up sends a verification link, and "Forgot password?" sends a one-time reset link. Locally no email leaves your computer: the message, with its link, is written to `backend/storage/logs/laravel.log`.
 
 ### A homepage run by the server
 
@@ -122,7 +126,7 @@ brew services run postgresql@17
 cp .env.example .env
 ```
 
-Set `DB_USERNAME` in `.env` to your macOS user name, then:
+Set `DB_USERNAME` in `.env` to your macOS user name (no mail keys are needed), then:
 
 ```bash
 composer install
@@ -164,14 +168,15 @@ There are no frontend tests; the pages were checked by hand.
 
 ## Deploy
 
-The setup uses free plans: Vercel for the frontend, Render for the API and Aiven for the database. Follow [docs/deploy.md](docs/deploy.md).
+The setup uses free plans: Vercel for the frontend, Render for the API, Aiven for the database and Mailjet for email. Follow [docs/deploy.md](docs/deploy.md).
 
 ## Known limits
 
 - **Payment is simulated:** the buyer picks success or decline.
 - **Purchase limits are per account only** (10 keys an order, 20 a day), so someone with many accounts can still empty the shop.
-- **Visitors can share an IP address** behind the hosting proxies, so limits by address can affect other people. Someone who knows an email can block its sign-in for a minute, and if all visitors share one address, a flood of requests could block sign-in and sign-up for everyone.
-- **Vote totals can be inflated** by creating many accounts, because emails are not verified.
+- **Visitors can share an IP address** behind the hosting proxies, so limits by address can affect other people. Someone who knows an email can block its sign-in for a minute, and if all visitors share one address, a flood of requests could block sign-in, sign-up and password reset for everyone.
+- **Vote totals can still be inflated** by someone with many mailboxes (or aliases of one), because verification only proves that an address can be read.
+- **Email is on a free plan** (200 a day). Enough requests could use it up, and without an own domain the emails may land in spam.
 - **The cart is kept in the browser,** so it does not follow you to another device.
 - **The free hosting sleeps** when idle, so the first load can take about a minute.
-- No password reset, email, written reviews, seller dashboard or admin panel.
+- No written reviews, seller dashboard or admin panel.

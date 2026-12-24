@@ -54,6 +54,8 @@ class MyProductController extends Controller
 
     public function setVote(Request $request, string $slug): Response
     {
+        abort_unless($request->user()->hasVerifiedEmail(), 403, 'Verify your email address to vote.');
+
         // "present": null takes the vote back, but a forgotten field must not.
         $vote = $request->validate(['vote' => ['present', 'nullable', Rule::in(['like', 'dislike'])]])['vote'];
         $row = $this->row($request, $slug);
