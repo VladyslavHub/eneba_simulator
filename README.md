@@ -5,6 +5,11 @@
 </p>
 
 <p align="center">
+  <a href="https://eneba-simulator.vercel.app"><strong>Open the live site</strong></a><br>
+  <sub>It runs on free hosting, so the first load can take about a minute.</sub>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/React-TypeScript-401da6?style=flat-square" alt="React and TypeScript">
   <img src="https://img.shields.io/badge/Laravel-REST%20API-401da6?style=flat-square" alt="Laravel REST API">
   <img src="https://img.shields.io/badge/PostgreSQL-pg__trgm-401da6?style=flat-square" alt="PostgreSQL with pg_trgm">
